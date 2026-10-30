@@ -134,6 +134,41 @@ fn save_services_raw(content: String) -> Result<(), String> {
         .map_err(|e| format!("写配置失败: {}", e))
 }
 
+#[tauri::command]
+async fn remove(
+    app: tauri::AppHandle,
+    id: String,
+    cleanup: bool,
+) -> Result<RemovedService, String> {
+    // 删除期间按「停止中」展示,同时拦截对该服务的其他操作
+    if !progress_begin(&id, "stopping") {
+        return Err("该服务正在处理中,请稍候".into());
+    }
+    refresh_tray(&app);
+    let id2 = id.clone();
+    let res = tauri::async_runtime::spawn_blocking(move || remove_service(&id2, cleanup))
+        .await
+        .unwrap_or_else(|e| Err(format!("执行异常: {}", e)));
+    progress_end(&id);
+    refresh_tray(&app);
+    res
+}
+
+#[tauri::command]
+async fn restore(app: tauri::AppHandle, removed: RemovedService) -> Result<(), String> {
+    let id = removed.id.clone();
+    if !progress_begin(&id, "starting") {
+        return Err("该服务正在处理中,请稍候".into());
+    }
+    refresh_tray(&app);
+    let res = tauri::async_runtime::spawn_blocking(move || restore_service(&removed))
+        .await
+        .unwrap_or_else(|e| Err(format!("执行异常: {}", e)));
+    progress_end(&id);
+    refresh_tray(&app);
+    res
+}
+
 /// 汇总整体状态 → tray 颜色:blue=有正在启停的, green=全部该活的都活, yellow=有 stopped, red=autostart 的挂了
 fn overall_color(statuses: &[ServiceStatus]) -> (u8, u8, u8) {
     let mut any_stopped = false;
@@ -223,7 +258,9 @@ pub fn run() {
             restart,
             logs,
             get_services_raw,
-            save_services_raw
+            save_services_raw,
+            remove,
+            restore
         ])
         .setup(|app| {
             // Regular 模式:Dock 里也显示图标(同时保留菜单栏图标)

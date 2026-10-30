@@ -465,3 +465,159 @@ pub fn read_log(svc: &Service, lines: usize) -> Result<String, String> {
         .map_err(|e| format!("读日志失败: {}", e))?;
     Ok(String::from_utf8_lossy(&out.stdout).to_string())
 }
+
+// ---------- 删除 / 撤销 ----------
+
+/// 删除记录:返回给前端,撤销时原样传回
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemovedService {
+    pub id: String,
+    pub name: String,
+    /// 原来在 services 数组中的位置,撤销时插回原位
+    pub index: usize,
+    /// 原始 JSON 条目(按原样保存,避免丢失 Service 结构体未覆盖的字段)
+    pub raw: serde_json::Value,
+    /// 删除时是否执行了停止与 plist 清理
+    pub cleaned: bool,
+    /// 撤销时是否需要重新拉起(删除前在跑,或 launchd 已加载)
+    pub restart_on_restore: bool,
+}
+
+fn load_raw_file() -> Result<serde_json::Value, String> {
+    let path = services_file_path();
+    let data = std::fs::read_to_string(&path)
+        .map_err(|e| format!("读取 {} 失败: {}", path.display(), e))?;
+    serde_json::from_str(&data).map_err(|e| format!("解析 services.json 失败: {}", e))
+}
+
+fn write_raw_file(root: &serde_json::Value) -> Result<(), String> {
+    let json = serde_json::to_string_pretty(root).map_err(|e| format!("序列化失败: {}", e))?;
+    std::fs::write(services_file_path(), json + "\n").map_err(|e| format!("写入失败: {}", e))
+}
+
+fn services_array(root: &mut serde_json::Value) -> Result<&mut Vec<serde_json::Value>, String> {
+    root.get_mut("services")
+        .and_then(|v| v.as_array_mut())
+        .ok_or_else(|| "services.json 缺少 services 数组".to_string())
+}
+
+fn entry_id(v: &serde_json::Value) -> Option<&str> {
+    v.get("id").and_then(|x| x.as_str())
+}
+
+/// 从配置中删除服务。cleanup=true 时先停止服务,launchd 类型再删掉 plist,避免留下孤儿进程。
+/// 写回前把原配置备份为 services.json.bak。
+pub fn remove_service(id: &str, cleanup: bool) -> Result<RemovedService, String> {
+    let mut root = load_raw_file()?;
+    let arr = services_array(&mut root)?;
+    let index = arr
+        .iter()
+        .position(|v| entry_id(v) == Some(id))
+        .ok_or_else(|| format!("找不到服务: {}", id))?;
+    let raw = arr[index].clone();
+    let svc: Service =
+        serde_json::from_value(raw.clone()).map_err(|e| format!("解析服务配置失败: {}", e))?;
+
+    let was_running = probe_state(&svc) == "running";
+    let launchd_label = svc.launchd.as_ref().map(|l| l.label.clone());
+    let was_loaded = svc.kind == "launchd"
+        && launchd_label.as_deref().map(launchd_loaded).unwrap_or(false);
+
+    if cleanup {
+        // launchd 无论是否在跑都 bootout 一次;script 只在运行中才调 stop 脚本
+        if svc.kind == "launchd" || was_running {
+            stop_service(&svc)
+                .map_err(|e| format!("停止服务失败,未删除: {}(可取消勾选清理后再删)", e))?;
+        }
+        if let Some(label) = &launchd_label {
+            let p = plist_path(label);
+            if p.exists() {
+                std::fs::remove_file(&p).map_err(|e| format!("删除 plist 失败: {}", e))?;
+            }
+        }
+    }
+
+    let path = services_file_path();
+    std::fs::copy(&path, path.with_extension("json.bak"))
+        .map_err(|e| format!("备份配置失败,未删除: {}", e))?;
+    services_array(&mut root)?.remove(index);
+    write_raw_file(&root)?;
+
+    Ok(RemovedService {
+        id: svc.id,
+        name: svc.name,
+        index,
+        raw,
+        cleaned: cleanup,
+        restart_on_restore: cleanup && (was_running || was_loaded),
+    })
+}
+
+/// 撤销删除:条目插回原位置;若删除时停掉了服务,则重新拉起。
+pub fn restore_service(removed: &RemovedService) -> Result<(), String> {
+    let mut root = load_raw_file()?;
+    let arr = services_array(&mut root)?;
+    if arr.iter().any(|v| entry_id(v) == Some(removed.id.as_str())) {
+        return Err(format!("服务 {} 已存在,无需撤销", removed.id));
+    }
+    let index = removed.index.min(arr.len());
+    arr.insert(index, removed.raw.clone());
+    write_raw_file(&root)?;
+
+    if removed.restart_on_restore {
+        let svc: Service = serde_json::from_value(removed.raw.clone())
+            .map_err(|e| format!("解析服务配置失败: {}", e))?;
+        // launchd 会在这里重新生成 plist 并 bootstrap
+        start_service(&svc).map_err(|e| format!("配置已恢复,但重新启动失败: {}", e))?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 用临时 HOME 跑一遍 删除 → 撤销,不碰真实配置
+    #[test]
+    fn remove_then_restore_keeps_file_intact() {
+        let home = std::env::temp_dir().join(format!("localhub-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(home.join(".localhub")).unwrap();
+        std::fs::create_dir_all(home.join("Library/LaunchAgents")).unwrap();
+        std::env::set_var("HOME", &home);
+
+        let original = r#"{
+  "$schema": "localhub services config v1",
+  "services": [
+    { "id": "a", "name": "A", "type": "script", "start": "true", "stop": "true", "healthCheck": "none" },
+    { "id": "b", "name": "B", "type": "launchd", "port": 59999,
+      "launchd": { "label": "com.localhub.test.b", "program": "/usr/bin/true" } },
+    { "id": "c", "name": "C", "type": "script", "start": "true", "stop": "true", "healthCheck": "none" }
+  ]
+}"#;
+        std::fs::write(services_file_path(), original).unwrap();
+        let plist = plist_path("com.localhub.test.b");
+        std::fs::write(&plist, "<plist/>").unwrap();
+
+        let removed = remove_service("b", true).unwrap();
+        assert_eq!(removed.index, 1);
+        assert!(removed.cleaned);
+        assert!(!removed.restart_on_restore);
+        assert!(!plist.exists(), "plist 应被清理");
+        let bak = std::fs::read_to_string(services_file_path().with_extension("json.bak")).unwrap();
+        assert_eq!(bak, original, "备份应是删除前的原文件");
+        let ids: Vec<String> = load_services().unwrap().into_iter().map(|s| s.id).collect();
+        assert_eq!(ids, ["a", "c"]);
+
+        restore_service(&removed).unwrap();
+        let ids: Vec<String> = load_services().unwrap().into_iter().map(|s| s.id).collect();
+        assert_eq!(ids, ["a", "b", "c"], "撤销应插回原位置");
+        let after = std::fs::read_to_string(services_file_path()).unwrap();
+        assert!(after.find("$schema").unwrap() < after.find("services").unwrap(), "字段顺序应保持");
+        assert!(after.contains("\"healthCheck\": \"none\""), "未建模字段应原样保留");
+        assert!(restore_service(&removed).is_err(), "重复撤销应报错");
+
+        let _ = std::fs::remove_dir_all(&home);
+    }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import "./App.css";
@@ -14,6 +14,19 @@ type ServiceStatus = {
 };
 
 type View = "list" | "logs" | "config";
+
+/** 后端 remove 返回的删除记录,撤销时原样传回 restore */
+type RemovedService = {
+  id: string;
+  name: string;
+  index: number;
+  raw: unknown;
+  cleaned: boolean;
+  restartOnRestore: boolean;
+};
+
+/** 撤销窗口时长 */
+const UNDO_MS = 8000;
 
 function dotColor(s: ServiceStatus): string {
   if (s.state === "running") return "#1FA463";
@@ -42,6 +55,12 @@ export default function App() {
   const [logText, setLogText] = useState("");
   const [configText, setConfigText] = useState("");
   const [toast, setToast] = useState<string | null>(null);
+  const [confirmTarget, setConfirmTarget] = useState<ServiceStatus | null>(null);
+  const [cleanup, setCleanup] = useState(true);
+  const [removing, setRemoving] = useState(false);
+  const [undoItem, setUndoItem] = useState<RemovedService | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const undoTimer = useRef<number | undefined>(undefined);
 
   const refresh = useCallback(async () => {
     try {
@@ -85,6 +104,50 @@ export default function App() {
       setBusy((b) => ({ ...b, [id]: false }));
     }
   };
+
+  const askRemove = (s: ServiceStatus) => {
+    setCleanup(true);
+    setConfirmTarget(s);
+  };
+
+  const doRemove = async () => {
+    if (!confirmTarget || removing) return;
+    setRemoving(true);
+    try {
+      const removed = await invoke<RemovedService>("remove", {
+        id: confirmTarget.id,
+        cleanup,
+      });
+      setConfirmTarget(null);
+      // 新的删除会顶掉上一条撤销
+      window.clearTimeout(undoTimer.current);
+      setUndoItem(removed);
+      undoTimer.current = window.setTimeout(() => setUndoItem(null), UNDO_MS);
+      refresh();
+    } catch (e) {
+      showToast(`删除失败: ${e}`);
+    } finally {
+      setRemoving(false);
+    }
+  };
+
+  const doUndo = async () => {
+    if (!undoItem || restoring) return;
+    window.clearTimeout(undoTimer.current);
+    setRestoring(true);
+    try {
+      await invoke("restore", { removed: undoItem });
+      showToast(`已恢复「${undoItem.name}」`);
+    } catch (e) {
+      showToast(`撤销失败: ${e}`);
+    } finally {
+      setUndoItem(null);
+      setRestoring(false);
+      refresh();
+    }
+  };
+
+  useEffect(() => () => window.clearTimeout(undoTimer.current), []);
 
   const openLogs = async (id: string) => {
     setActiveId(id);
@@ -212,6 +275,14 @@ export default function App() {
                 <button className="btn" onClick={() => openLogs(s.id)} title="日志">
                   日志
                 </button>
+                <button
+                  className="btn btn-del"
+                  disabled={locked}
+                  onClick={() => askRemove(s)}
+                  title="删除"
+                >
+                  🗑
+                </button>
               </div>
             </div>
             );
@@ -249,7 +320,52 @@ export default function App() {
         </div>
       )}
 
-      {toast && <div className="toast">{toast}</div>}
+      {confirmTarget && (
+        <div className="modal-mask" onClick={() => !removing && setConfirmTarget(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">删除「{confirmTarget.name}」?</div>
+            <div className="modal-body">将从 services.json 移除,原配置备份为 services.json.bak。</div>
+            <label className="modal-check">
+              <input
+                type="checkbox"
+                checked={cleanup}
+                disabled={removing}
+                onChange={(e) => setCleanup(e.target.checked)}
+              />
+              同时停止服务{confirmTarget.kind === "launchd" ? "并删除 launchd 配置(plist)" : ""}
+            </label>
+            {!cleanup && (
+              <div className="modal-warn">不清理的话进程会继续运行,星一枢里将看不到它。</div>
+            )}
+            <div className="modal-actions">
+              <button className="btn" disabled={removing} onClick={() => setConfirmTarget(null)}>
+                取消
+              </button>
+              <button className="btn stop" disabled={removing} onClick={doRemove}>
+                {removing ? (
+                  <>
+                    <span className="spinner" /> 删除中…
+                  </>
+                ) : (
+                  "删除"
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {undoItem ? (
+        <div className="toast toast-undo" key={undoItem.id}>
+          <span>已删除「{undoItem.name}」</span>
+          <button className="undo-btn" disabled={restoring} onClick={doUndo}>
+            {restoring ? "恢复中…" : "撤销"}
+          </button>
+          <span className="undo-bar" style={{ animationDuration: `${UNDO_MS}ms` }} />
+        </div>
+      ) : (
+        toast && <div className="toast">{toast}</div>
+      )}
     </div>
   );
 }

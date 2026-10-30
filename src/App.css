@@ -291,3 +291,96 @@ button {
   max-width: 90%;
   text-align: center;
 }
+
+/* ---------- 删除 / 撤销 ---------- */
+
+.btn-del {
+  opacity: 0.35;
+}
+.card:hover .btn-del:not(:disabled) {
+  opacity: 1;
+}
+.btn-del:not(:disabled):hover {
+  background: var(--red);
+}
+
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+}
+.modal-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+.modal-body {
+  color: var(--sub);
+  font-size: 12px;
+}
+.modal-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.modal-warn {
+  color: #e8912d;
+  font-size: 11px;
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.toast-undo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+}
+.undo-btn {
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 12px;
+  padding: 0;
+}
+.undo-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.undo-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  animation: undo-shrink linear forwards;
+}
+@keyframes undo-shrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
