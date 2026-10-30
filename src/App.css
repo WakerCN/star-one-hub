@@ -37,6 +37,8 @@ body {
 }
 
 .topbar {
+  flex-shrink: 0;
+  height: 46px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -78,6 +80,8 @@ button {
 }
 
 .ghost {
+  /* 固定高度:纯图标按钮和「图标+文字」按钮高度一致,切换视图时顶栏不跳 */
+  height: 26px;
   background: transparent;
   color: var(--sub);
   border-radius: 6px;
