@@ -13,13 +13,17 @@
     "windows": [
       {
         "title": "星一枢",
-        "width": 420,
-        "height": 560,
+        "width": 980,
+        "height": 660,
         "resizable": true,
         "visible": false,
         "decorations": true,
         "alwaysOnTop": false,
-        "skipTaskbar": true
+        "skipTaskbar": true,
+        "minWidth": 780,
+        "minHeight": 520,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true
       }
     ],
     "security": {

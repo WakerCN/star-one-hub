@@ -1,4 +1,5 @@
 mod services;
+mod skills;
 
 use services::*;
 use std::collections::HashMap;
@@ -169,63 +170,55 @@ async fn restore(app: tauri::AppHandle, removed: RemovedService) -> Result<(), S
     res
 }
 
-/// 汇总整体状态 → tray 颜色:blue=有正在启停的, green=全部该活的都活, yellow=有 stopped, red=autostart 的挂了
-fn overall_color(statuses: &[ServiceStatus]) -> (u8, u8, u8) {
-    let mut any_stopped = false;
-    let mut autostart_down = false;
-    let mut any_transition = false;
-    for s in statuses {
-        if s.state == "starting" || s.state == "stopping" {
-            any_transition = true;
-        }
-        if s.state == "stopped" {
-            any_stopped = true;
-            if s.autostart {
-                autostart_down = true;
-            }
-        }
-    }
-    if any_transition {
-        (0x2D, 0x7F, 0xF0) // 蓝:有正在启动/停止的
-    } else if autostart_down {
-        (0xE0, 0x3A, 0x2F) // 红:本该常驻的挂了
-    } else if any_stopped {
-        (0xE8, 0x91, 0x2D) // 黄:有停着的(但都不是自启项)
-    } else {
-        (0x1F, 0xA4, 0x63) // 绿:全好
-    }
+// ---------- Skills ----------
+
+/// skill 写操作串行执行，避免两次 sync 同时改同一个 marker
+static SKILL_LOCK: Mutex<()> = Mutex::new(());
+
+async fn blocking<T, F>(f: F) -> Result<T, String>
+where
+    T: Send + 'static,
+    F: FnOnce() -> Result<T, String> + Send + 'static,
+{
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .unwrap_or_else(|e| Err(format!("执行异常: {}", e)))
 }
 
-/// 画一个 32x32 的圆点 RGBA 图标
-fn dot_icon(rgb: (u8, u8, u8)) -> Image<'static> {
-    let size = 32u32;
-    let mut buf = vec![0u8; (size * size * 4) as usize];
-    let cx = size as f32 / 2.0;
-    let cy = size as f32 / 2.0;
-    let r = 11.0f32;
-    for y in 0..size {
-        for x in 0..size {
-            let dx = x as f32 + 0.5 - cx;
-            let dy = y as f32 + 0.5 - cy;
-            let dist = (dx * dx + dy * dy).sqrt();
-            let idx = ((y * size + x) * 4) as usize;
-            if dist <= r {
-                buf[idx] = rgb.0;
-                buf[idx + 1] = rgb.1;
-                buf[idx + 2] = rgb.2;
-                // 边缘抗锯齿
-                let a = if dist > r - 1.0 {
-                    ((r - dist).clamp(0.0, 1.0) * 255.0) as u8
-                } else {
-                    255
-                };
-                buf[idx + 3] = a;
-            } else {
-                buf[idx + 3] = 0;
-            }
-        }
-    }
-    Image::new_owned(buf, size, size)
+fn locked<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    let _g = SKILL_LOCK.try_lock().map_err(|_| "另一个 skill 操作正在进行，请稍候".to_string())?;
+    f()
+}
+
+#[tauri::command]
+async fn skills_overview() -> Result<skills::SkillsOverview, String> {
+    blocking(skills::overview).await
+}
+
+#[tauri::command]
+async fn skills_audit() -> Result<serde_json::Value, String> {
+    blocking(skills::audit).await
+}
+
+#[tauri::command]
+async fn skills_apply_runtimes(changes: Vec<skills::RuntimeChange>) -> Result<String, String> {
+    blocking(move || locked(|| skills::apply_runtime_profiles(&changes))).await
+}
+
+#[tauri::command]
+async fn skills_set_member(profile: String, skill: String, enabled: bool) -> Result<String, String> {
+    blocking(move || locked(|| skills::set_profile_member(&profile, &skill, enabled))).await
+}
+
+#[tauri::command]
+async fn skills_fix(req: skills::FixRequest) -> Result<String, String> {
+    blocking(move || locked(|| skills::fix(&req))).await
+}
+
+/// 菜单栏模板图标（黑色 + 透明，macOS 按深浅色自动反色）
+fn tray_icon() -> Image<'static> {
+    Image::from_bytes(include_bytes!("../icons/tray-template.png"))
+        .expect("tray-template.png 无法解析")
 }
 
 fn refresh_tray(app: &tauri::AppHandle) {
@@ -233,9 +226,7 @@ fn refresh_tray(app: &tauri::AppHandle) {
         Ok(s) => s,
         Err(_) => return,
     };
-    let color = overall_color(&statuses);
     if let Some(tray) = app.tray_by_id("main") {
-        let _ = tray.set_icon(Some(dot_icon(color)));
         let running = statuses.iter().filter(|s| s.state == "running").count();
         let _ = tray.set_tooltip(Some(&format!(
             "星一枢 — {}/{} 运行中",
@@ -260,7 +251,12 @@ pub fn run() {
             get_services_raw,
             save_services_raw,
             remove,
-            restore
+            restore,
+            skills_overview,
+            skills_audit,
+            skills_apply_runtimes,
+            skills_set_member,
+            skills_fix
         ])
         .setup(|app| {
             // Regular 模式:Dock 里也显示图标(同时保留菜单栏图标)
@@ -273,7 +269,8 @@ pub fn run() {
             let menu = Menu::with_items(app, &[&show_i, &quit_i])?;
 
             let _tray = TrayIconBuilder::with_id("main")
-                .icon(dot_icon((0x8A, 0x90, 0x99))) // 初始灰
+                .icon(tray_icon())
+                .icon_as_template(true)
                 .tooltip("星一枢")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
