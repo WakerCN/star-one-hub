@@ -1,6 +1,19 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import {
+  ChevronLeft,
+  LoaderCircle,
+  Play,
+  RefreshCw,
+  RotateCw,
+  Save,
+  ScrollText,
+  Settings,
+  Square,
+  Trash,
+  Undo2,
+} from "lucide-react";
 import "./App.css";
 
 type ServiceStatus = {
@@ -194,16 +207,16 @@ export default function App() {
         <div className="topbar-actions">
           {view !== "list" && (
             <button className="ghost" onClick={() => setView("list")}>
-              ‹ 返回
+              <ChevronLeft size={14} /> 返回
             </button>
           )}
           {view === "list" && (
             <>
               <button className="ghost" onClick={refresh} title="刷新">
-                ⟳
+                <RefreshCw size={14} />
               </button>
               <button className="ghost" onClick={openConfig} title="编辑配置">
-                ⚙
+                <Settings size={14} />
               </button>
             </>
           )}
@@ -241,11 +254,11 @@ export default function App() {
               <div className="card-actions">
                 {s.state === "stopping" ? (
                   <button className="btn stop" disabled>
-                    <span className="spinner" /> 停止中…
+                    <LoaderCircle size={12} className="icon-spin" /> 停止中…
                   </button>
                 ) : s.state === "starting" ? (
                   <button className="btn start" disabled>
-                    <span className="spinner" /> 启动中…
+                    <LoaderCircle size={12} className="icon-spin" /> 启动中…
                   </button>
                 ) : s.state === "running" ? (
                   <button
@@ -253,7 +266,7 @@ export default function App() {
                     disabled={locked}
                     onClick={() => act(s.id, "stop")}
                   >
-                    停止
+                    <Square size={12} /> 停止
                   </button>
                 ) : (
                   <button
@@ -261,7 +274,7 @@ export default function App() {
                     disabled={locked}
                     onClick={() => act(s.id, "start")}
                   >
-                    启动
+                    <Play size={12} /> 启动
                   </button>
                 )}
                 <button
@@ -270,10 +283,10 @@ export default function App() {
                   onClick={() => act(s.id, "restart")}
                   title="重启"
                 >
-                  ↻
+                  <RotateCw size={12} />
                 </button>
                 <button className="btn" onClick={() => openLogs(s.id)} title="日志">
-                  日志
+                  <ScrollText size={12} /> 日志
                 </button>
                 <button
                   className="btn btn-del"
@@ -281,7 +294,7 @@ export default function App() {
                   onClick={() => askRemove(s)}
                   title="删除"
                 >
-                  🗑
+                  <Trash size={12} />
                 </button>
               </div>
             </div>
@@ -295,7 +308,7 @@ export default function App() {
           <div className="detail-head">
             <b>{active.name}</b> 日志(最近 200 行)
             <button className="ghost" onClick={() => openLogs(active.id)}>
-              ⟳ 刷新
+              <RefreshCw size={12} /> 刷新
             </button>
           </div>
           <pre className="logbox">{logText}</pre>
@@ -307,7 +320,7 @@ export default function App() {
           <div className="detail-head">
             <b>services.json</b>
             <button className="btn start" onClick={saveConfig}>
-              保存
+              <Save size={12} /> 保存
             </button>
           </div>
           <textarea
@@ -344,10 +357,12 @@ export default function App() {
               <button className="btn stop" disabled={removing} onClick={doRemove}>
                 {removing ? (
                   <>
-                    <span className="spinner" /> 删除中…
+                    <LoaderCircle size={12} className="icon-spin" /> 删除中…
                   </>
                 ) : (
-                  "删除"
+                  <>
+                    <Trash size={12} /> 删除
+                  </>
                 )}
               </button>
             </div>
@@ -359,7 +374,15 @@ export default function App() {
         <div className="toast toast-undo" key={undoItem.id}>
           <span>已删除「{undoItem.name}」</span>
           <button className="undo-btn" disabled={restoring} onClick={doUndo}>
-            {restoring ? "恢复中…" : "撤销"}
+            {restoring ? (
+              <>
+                <LoaderCircle size={12} className="icon-spin" /> 恢复中…
+              </>
+            ) : (
+              <>
+                <Undo2 size={12} /> 撤销
+              </>
+            )}
           </button>
           <span className="undo-bar" style={{ animationDuration: `${UNDO_MS}ms` }} />
         </div>

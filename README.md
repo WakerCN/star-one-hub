@@ -5,22 +5,24 @@ macOS 菜单栏应用,统一管理本地常驻服务(本地代理、后台守护
 ## 功能
 
 - **菜单栏常驻**:托盘图标用颜色汇总所有服务的整体健康度
-  - 🟢 绿:该常驻的都在跑
-  - 🟡 黄:有停着的(但不是自启项)
-  - 🔴 红:设为自启的服务挂了
-  - 🔵 蓝:有服务正在启动/停止中
+  - 绿:该常驻的都在跑
+  - 黄:有停着的(但不是自启项)
+  - 红:设为自启的服务挂了
+  - 蓝:有服务正在启动/停止中
 - **一处管理多个服务**:启动 / 停止 / 重启 / 看日志
 - **过渡态可见**:启停过程中圆点脉冲、按钮转圈并禁用,防止重复操作
 - **两种服务类型**
   - `launchd`:交给 macOS launchd 托管,支持开机自启、崩溃自动重启
   - `script`:直接执行启动/停止脚本,配合自定义探活命令
 - **探活方式**:TCP 端口连通性、`launchctl list` 是否加载、自定义命令输出匹配
+- **删除与撤销**:界面上删除服务时可同时停止并清理 launchd plist,8 秒内可撤销,删除前配置备份为 `services.json.bak`
 - **配置即文件**:所有服务定义在 `~/.localhub/services.json`,应用内可直接编辑
 
 ## 技术栈
 
 - [Tauri 2](https://tauri.app/)(Rust 后端 + WebView 前端)
 - React + TypeScript + Vite
+- 图标使用 [Lucide](https://lucide.dev/)(`lucide-react`)
 - 后端阻塞 IO 走 `spawn_blocking`,不阻塞 UI 主线程
 
 ## 配置
@@ -33,7 +35,7 @@ macOS 菜单栏应用,统一管理本地常驻服务(本地代理、后台守护
     {
       "id": "my-proxy",
       "name": "本地代理",
-      "kind": "launchd",
+      "type": "launchd",
       "port": 8788,
       "autostart": true,
       "launchd": {
@@ -48,11 +50,12 @@ macOS 菜单栏应用,统一管理本地常驻服务(本地代理、后台守护
     {
       "id": "my-daemon",
       "name": "后台守护",
-      "kind": "script",
+      "type": "script",
       "port": 3000,
       "autostart": false,
       "start": "~/scripts/start.command",
       "stop": "~/scripts/stop.command",
+      "healthCheck": "cmd",
       "statusCmd": "some-cli status",
       "statusOkPattern": "running"
     }

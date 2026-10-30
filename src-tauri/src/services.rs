@@ -41,7 +41,7 @@ pub struct Service {
     #[serde(default)]
     pub port: Option<u16>,
     /// "tcp" | "cmd" | "none"
-    #[serde(default = "default_health")]
+    #[serde(default = "default_health", rename = "healthCheck")]
     pub health_check: String,
     // launchd 类型
     #[serde(default)]
@@ -577,6 +577,18 @@ pub fn restore_service(removed: &RemovedService) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn health_check_reads_camel_case_key() {
+        let svc: Service = serde_json::from_str(
+            r#"{ "id": "x", "name": "X", "type": "script", "healthCheck": "cmd" }"#,
+        )
+        .unwrap();
+        assert_eq!(svc.health_check, "cmd");
+        let svc: Service =
+            serde_json::from_str(r#"{ "id": "x", "name": "X", "type": "script" }"#).unwrap();
+        assert_eq!(svc.health_check, "tcp", "缺省仍为 tcp");
+    }
 
     /// 用临时 HOME 跑一遍 删除 → 撤销,不碰真实配置
     #[test]

@@ -67,6 +67,10 @@ body {
 }
 
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   cursor: pointer;
   font-family: inherit;
   border: none;
@@ -140,15 +144,7 @@ button {
     opacity: 0.45;
   }
 }
-.spinner {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: 4px;
-  vertical-align: -1px;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #fff;
-  border-radius: 50%;
+.icon-spin {
   animation: spin 0.7s linear infinite;
 }
 @keyframes spin {
