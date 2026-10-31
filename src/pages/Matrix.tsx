@@ -41,11 +41,12 @@ export default function MatrixPage(props: {
     const orig = ov.runtimes.find((r) => r.name === rt)!.profiles;
     const cur = combo(rt);
     const next = cur.includes(profile) ? cur.filter((p) => p !== profile) : [...cur, profile];
-    // 保持 profile 原有顺序,方便和 runtimes.conf 对照
-    const ordered = ov.profiles.map((p) => p.name).filter((p) => next.includes(p));
+    // 保留原组合里的顺序,新勾的追加在后面;是否有变更按集合比较,和顺序无关
+    const ordered = [...orig.filter((p) => next.includes(p)), ...next.filter((p) => !orig.includes(p))];
+    const same = ordered.length === orig.length && ordered.every((p) => orig.includes(p));
     setStaged((s) => {
       const copy = { ...s };
-      if (ordered.join(",") === orig.join(",")) delete copy[rt];
+      if (same) delete copy[rt];
       else copy[rt] = ordered;
       return copy;
     });
