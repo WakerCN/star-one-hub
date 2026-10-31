@@ -36,6 +36,20 @@ function optionsFor(f: Finding, isRuntime: boolean): Option[] {
 
 const TONE = { 高: "bad", 中: "warn", 低: "muted" } as const;
 
+/** 同一个 skill 的同一类问题在多个运行时出现时合并成一行 */
+type Group = { kind: string; skill: string; platforms: string[]; detail: string; key: string };
+
+function groupFindings(fs: Finding[]): Group[] {
+  const m = new Map<string, Group>();
+  for (const f of fs) {
+    const key = `${f.kind}|${f.skill}`;
+    const g = m.get(key);
+    if (g) g.platforms.push(f.platform);
+    else m.set(key, { kind: f.kind, skill: f.skill, platforms: [f.platform], detail: f.detail, key });
+  }
+  return [...m.values()];
+}
+
 export default function AuditPage(props: {
   ov: SkillsOverview | null;
   audit: AuditResult | null;
@@ -44,7 +58,7 @@ export default function AuditPage(props: {
   toast: (msg: string) => void;
 }) {
   const { ov, audit, loading, reload, toast } = props;
-  const [target, setTarget] = useState<{ f: Finding; opt: Option } | null>(null);
+  const [target, setTarget] = useState<{ f: Group; opt: Option } | null>(null);
   const [profile, setProfile] = useState("");
   const [busy, setBusy] = useState(false);
   const [showLow, setShowLow] = useState(false);
@@ -55,16 +69,16 @@ export default function AuditPage(props: {
 
   const list = useMemo(() => {
     const order = ["高", "中", "低"];
-    return (audit?.findings ?? [])
-      .filter((f) => showLow || SEVERITY[f.kind] !== "低")
+    return groupFindings((audit?.findings ?? []).filter((f) => showLow || SEVERITY[f.kind] !== "低"))
       .sort((a, b) => order.indexOf(SEVERITY[a.kind]) - order.indexOf(SEVERITY[b.kind]) || a.kind.localeCompare(b.kind) || a.skill.localeCompare(b.skill));
   }, [audit, showLow]);
   const lowCount = (audit?.findings ?? []).filter((f) => SEVERITY[f.kind] === "低").length;
 
-  const open = (f: Finding, opt: Option) => {
-    // 默认选一个该运行时已启用的 profile,纳管后马上可见
-    const rt = ov?.runtimes.find((r) => r.name === f.platform);
-    setProfile(rt?.profiles.find((p) => p !== "base") ?? rt?.profiles[0] ?? ov?.profiles[0]?.name ?? "");
+  const open = (f: Group, opt: Option) => {
+    // 默认选一个这些运行时都已启用的 profile,纳管后马上可见
+    const rts = ov?.runtimes.filter((r) => f.platforms.includes(r.name)) ?? [];
+    const common = ov?.profiles.map((p) => p.name).filter((p) => rts.length > 0 && rts.every((r) => r.profiles.includes(p))) ?? [];
+    setProfile(common.find((p) => p !== "base") ?? common[0] ?? ov?.profiles[0]?.name ?? "");
     setTarget({ f, opt });
   };
 
@@ -73,13 +87,18 @@ export default function AuditPage(props: {
     const { f, opt } = target;
     setBusy(true);
     try {
-      const log = await api.fix({
-        action: opt.action,
-        skill: f.skill,
-        runtime: runtimeNames.has(f.platform) ? f.platform : undefined,
-        profile: opt.needsProfile ? profile : undefined,
-      });
-      setLastLog(log);
+      const rts = f.platforms.filter((p) => runtimeNames.has(p));
+      // 纳入 profile 和登记豁免只需执行一次(纳入时会同步所有启用该 profile 的运行时);
+      // 重新同步和删除链接要对每个运行时各做一次
+      const perRuntime = opt.action === "resync" || opt.action === "unlink";
+      const targets = perRuntime ? rts : [rts[0]];
+      const logs: string[] = [];
+      for (const rt of targets) {
+        logs.push(
+          await api.fix({ action: opt.action, skill: f.skill, runtime: rt, profile: opt.needsProfile ? profile : undefined }),
+        );
+      }
+      setLastLog(logs.join("\n"));
       toast(`已修复 ${f.skill}`);
       setTarget(null);
     } catch (e) {
@@ -91,7 +110,7 @@ export default function AuditPage(props: {
     }
   };
 
-  const chosenRt = target ? ov?.runtimes.find((r) => r.name === target.f.platform) : undefined;
+  const missingRts = target ? (ov?.runtimes ?? []).filter((r) => target.f.platforms.includes(r.name) && !r.profiles.includes(profile)) : [];
 
   return (
     <div className="page">
@@ -106,6 +125,8 @@ export default function AuditPage(props: {
       />
       <div className="page-body">
         <div className="toolbar">
+          <span className="muted small">同一个 skill 在多个运行时出现同类问题时合并成一行,修复会作用到这一行列出的所有运行时。</span>
+          <span className="grow" />
           <label className="check">
             <input type="checkbox" checked={showLow} onChange={(e) => setShowLow(e.target.checked)} />
             显示仅提示项({lowCount})
@@ -129,14 +150,14 @@ export default function AuditPage(props: {
                 </tr>
               </thead>
               <tbody>
-                {list.map((f, i) => {
-                  const opts = optionsFor(f, runtimeNames.has(f.platform));
+                {list.map((f) => {
+                  const opts = optionsFor({ ...f, platform: f.platforms[0], fix: null }, runtimeNames.has(f.platforms[0]));
                   return (
-                    <tr key={`${f.kind}-${f.skill}-${f.platform}-${i}`}>
+                    <tr key={f.key}>
                       <td className="left"><Tag tone={TONE[SEVERITY[f.kind]]}>{SEVERITY[f.kind]}</Tag></td>
                       <td className="left nowrap">{KIND_LABEL[f.kind] ?? f.kind}</td>
                       <td className="left nowrap">{f.skill}</td>
-                      <td className="left nowrap">{label(f.platform)}</td>
+                      <td className="left">{f.platforms.map((p) => <Tag key={p}>{label(p)}</Tag>)}</td>
                       <td className="left muted small detail-cell" title={f.detail}>{f.detail}</td>
                       <td className="left nowrap">
                         {opts.length ? (
@@ -186,9 +207,9 @@ export default function AuditPage(props: {
                   ))}
                 </select>
               </label>
-              {chosenRt && !chosenRt.profiles.includes(profile) && (
+              {missingRts.length > 0 && (
                 <div className="warn-text small">
-                  {chosenRt.label} 没有启用 {profile},纳管后它在 {chosenRt.label} 里将不可见。可先在「运行时矩阵」给 {chosenRt.label} 加上 {profile}。
+                  {missingRts.map((r) => r.label).join("、")} 没有启用 {profile},纳管后在这些运行时里将不可见,手工链接也会保留。可先在「运行时矩阵」给它们加上 {profile},或换一个它们都启用的 profile。
                 </div>
               )}
             </>

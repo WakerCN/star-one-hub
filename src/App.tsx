@@ -73,8 +73,8 @@ export default function App() {
 
   return (
     <div className="shell">
-      <aside className="sidebar">
-        <div className="sidebar-brand" data-tauri-drag-region>
+      <aside className="sidebar" data-tauri-drag-region="deep">
+        <div className="sidebar-brand">
           <img src="/app-icon.svg" alt="" width={22} height={22} />
           星一枢
         </div>

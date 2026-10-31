@@ -3,7 +3,7 @@ import { LoaderCircle } from "lucide-react";
 
 export function PageHeader(props: { title: string; sub?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="page-head" data-tauri-drag-region>
+    <header className="page-head" data-tauri-drag-region="deep">
       <div>
         <h1>{props.title}</h1>
         {props.sub && <div className="page-sub">{props.sub}</div>}
