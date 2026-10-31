@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { ArrowRight, Boxes, Cpu, ShieldCheck } from "lucide-react";
-import { AuditResult, ServiceStatus, SkillsOverview, stateTone } from "../api";
+import { AuditResult, ServiceStatus, SkillsOverview, pendingCount, stateTone } from "../api";
 import { PageHeader, Tag } from "../ui";
 
-export type PageKey = "overview" | "services" | "matrix" | "profiles" | "audit" | "settings";
+export type PageKey = "overview" | "services" | "matrix" | "skills" | "audit" | "settings";
 
 export function OverviewPage(props: {
   statuses: ServiceStatus[];
@@ -31,11 +31,11 @@ export function OverviewPage(props: {
           <button className="stat" onClick={() => go("matrix")}>
             <Boxes size={18} />
             <div className="stat-num">{ov?.runtimes.length ?? "-"}</div>
-            <div className="stat-label">纳管的 AI 运行时 · 中心库 {audit?.canon_count ?? "-"} 个 skill</div>
+            <div className="stat-label">纳管的 AI 运行时 · 本机 {ov?.skills.length ?? "-"} 个 skill</div>
           </button>
           <button className="stat" onClick={() => go("audit")}>
             <ShieldCheck size={18} />
-            <div className={`stat-num ${audit && audit.blocking_count > 0 ? "warn-text" : ""}`}>{audit?.blocking_count ?? "-"}</div>
+            <div className={`stat-num ${pendingCount(audit) > 0 ? "warn-text" : ""}`}>{audit ? pendingCount(audit) : "-"}</div>
             <div className="stat-label">skill 体检待处理</div>
           </button>
         </div>

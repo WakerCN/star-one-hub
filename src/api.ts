@@ -153,3 +153,9 @@ export const api = {
     invoke<string>("skills_set_member", { profile, skill, enabled }),
   fix: (req: FixRequest) => invoke<string>("skills_fix", { req }),
 };
+
+/** 体检待处理数:同一个 skill 的同类问题合并后计数,和体检页表格行数一致 */
+export function pendingCount(a: AuditResult | null): number {
+  if (!a) return 0;
+  return new Set(a.findings.filter((f) => SEVERITY[f.kind] !== "低").map((f) => `${f.kind}|${f.skill}`)).size;
+}

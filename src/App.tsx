@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { Cpu, Grid3x3, LayoutDashboard, ListChecks, Settings, ShieldCheck } from "lucide-react";
-import { AuditResult, ServiceStatus, SEVERITY, SkillsOverview, api } from "./api";
+import { Cpu, Grid3x3, LayoutDashboard, Library, Settings, ShieldCheck } from "lucide-react";
+import { AuditResult, ServiceStatus, SkillsOverview, api, pendingCount } from "./api";
 import ServicesPage from "./pages/Services";
 import MatrixPage from "./pages/Matrix";
-import ProfilesPage from "./pages/Profiles";
+import SkillsPage from "./pages/Skills";
 import AuditPage from "./pages/Audit";
 import { OverviewPage, PageKey, SettingsPage } from "./pages/Misc";
 import "./App.css";
@@ -55,7 +55,7 @@ export default function App() {
     };
   }, [refreshServices, reloadSkills]);
 
-  const blocking = (audit?.findings ?? []).filter((f) => SEVERITY[f.kind] !== "低").length;
+  const blocking = pendingCount(audit);
   const running = statuses.filter((s) => s.state === "running").length;
 
   const groups: { title?: string; items: NavItem[] }[] = [
@@ -65,7 +65,7 @@ export default function App() {
       title: "Skills",
       items: [
         { key: "matrix", label: "运行时矩阵", icon: Grid3x3 },
-        { key: "profiles", label: "Profile 清单", icon: ListChecks },
+        { key: "skills", label: "全部 Skills", icon: Library },
         { key: "audit", label: "体检", icon: ShieldCheck, badge: blocking || undefined, tone: "warn" },
       ],
     },
@@ -104,7 +104,7 @@ export default function App() {
         {page === "matrix" && (
           <MatrixPage ov={ov} loading={skillsLoading} reload={reloadSkills} toast={toast} openAudit={() => setPage("audit")} />
         )}
-        {page === "profiles" && <ProfilesPage ov={ov} reload={reloadSkills} toast={toast} />}
+        {page === "skills" && <SkillsPage ov={ov} reload={reloadSkills} toast={toast} />}
         {page === "audit" && <AuditPage ov={ov} audit={audit} loading={skillsLoading} reload={reloadSkills} toast={toast} />}
         {page === "settings" && <SettingsPage toast={toast} refresh={refreshServices} />}
       </main>

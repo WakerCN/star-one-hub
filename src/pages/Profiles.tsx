@@ -1,11 +1,12 @@
-import { useMemo, useState } from "react";
+import { ReactNode, useMemo, useState } from "react";
 import { Plus, Search, X } from "lucide-react";
 import { SkillsOverview, api } from "../api";
-import { Confirm, Empty, PageHeader, Spin, Tag } from "../ui";
+import { Confirm, Empty, Spin, Tag } from "../ui";
 
 type Pending = { skill: string; enabled: boolean };
 
-export default function ProfilesPage(props: {
+export default function ProfileView(props: {
+  header: ReactNode;
   ov: SkillsOverview | null;
   reload: () => Promise<void>;
   toast: (msg: string) => void;
@@ -33,7 +34,7 @@ export default function ProfilesPage(props: {
   if (!ov || !profile) {
     return (
       <div className="page">
-        <PageHeader title="Profile 清单" />
+        {props.header}
         <div className="page-body"><Empty><Spin /> 读取中…</Empty></div>
       </div>
     );
@@ -57,7 +58,7 @@ export default function ProfilesPage(props: {
 
   return (
     <div className="page">
-      <PageHeader title="Profile 清单" sub="增删 profile 成员后,会对启用了该 profile 的运行时自动同步" />
+      {props.header}
       <div className="page-body split">
         <nav className="sublist">
           {ov.profiles.map((p) => {

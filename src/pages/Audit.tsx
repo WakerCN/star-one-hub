@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { CircleHelp, RefreshCw, Wrench } from "lucide-react";
-import { AuditResult, Finding, FixRequest, KIND_LABEL, SEVERITY, SkillsOverview, api } from "../api";
+import { pendingCount, AuditResult, Finding, FixRequest, KIND_LABEL, SEVERITY, SkillsOverview, api } from "../api";
 import { Confirm, Empty, PageHeader, Select, Spin, Tag } from "../ui";
 
 type Option = { action: FixRequest["action"]; label: string; needsProfile?: boolean; danger?: boolean; explain: string };
@@ -117,7 +117,7 @@ export default function AuditPage(props: {
     <div className="page">
       <PageHeader
         title="体检"
-        sub={audit ? `audit.py · 中心库 ${audit.canon_count} 个实体 · ${audit.blocking_count} 项需处理` : "audit.py"}
+        sub={audit ? `audit.py · 中心库 ${audit.canon_count} 个实体 · ${pendingCount(audit)} 项需处理` : "audit.py"}
         actions={
           <button className="btn ghost" onClick={reload} disabled={loading} title="重新体检">
             {loading ? <Spin size={14} /> : <RefreshCw size={14} />}
