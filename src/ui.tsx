@@ -1,5 +1,5 @@
-import { ReactNode } from "react";
-import { LoaderCircle } from "lucide-react";
+import { ReactNode, useEffect, useRef, useState } from "react";
+import { Check, ChevronDown, LoaderCircle } from "lucide-react";
 
 export function PageHeader(props: { title: string; sub?: ReactNode; actions?: ReactNode }) {
   return (
@@ -65,6 +65,65 @@ export function Confirm(props: {
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+export type SelectOption = { value: string; label: string; hint?: string };
+
+/** 自绘下拉框:替代原生 select,样式与应用一致,选项可带一行说明 */
+export function Select(props: {
+  value: string;
+  options: SelectOption[];
+  onChange: (v: string) => void;
+  width?: number | string;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const cur = props.options.find((o) => o.value === props.value);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+
+  return (
+    <div className="select" ref={ref} style={{ width: props.width }}>
+      <button type="button" className={`select-trigger ${open ? "open" : ""}`} disabled={props.disabled} onClick={() => setOpen((o) => !o)}>
+        <span className="ellipsis">{cur?.label ?? "请选择"}</span>
+        <ChevronDown size={14} />
+      </button>
+      {open && (
+        <div className="select-menu">
+          {props.options.map((o) => (
+            <button
+              type="button"
+              key={o.value}
+              className={`select-item ${o.value === props.value ? "active" : ""}`}
+              onClick={() => {
+                props.onChange(o.value);
+                setOpen(false);
+              }}
+            >
+              <span className="select-check">{o.value === props.value && <Check size={13} />}</span>
+              <span className="select-text">
+                <span>{o.label}</span>
+                {o.hint && <span className="select-hint">{o.hint}</span>}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

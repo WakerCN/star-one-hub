@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { RefreshCw, Wrench } from "lucide-react";
+import { CircleHelp, RefreshCw, Wrench } from "lucide-react";
 import { AuditResult, Finding, FixRequest, KIND_LABEL, SEVERITY, SkillsOverview, api } from "../api";
-import { Confirm, Empty, PageHeader, Spin, Tag } from "../ui";
+import { Confirm, Empty, PageHeader, Select, Spin, Tag } from "../ui";
 
 type Option = { action: FixRequest["action"]; label: string; needsProfile?: boolean; danger?: boolean; explain: string };
 
@@ -9,8 +9,8 @@ type Option = { action: FixRequest["action"]; label: string; needsProfile?: bool
 function optionsFor(f: Finding, isRuntime: boolean): Option[] {
   const resync: Option = { action: "resync", label: "重新同步", explain: "对该运行时执行 sync-profile.sh runtime <名称>,按 profile 组合重建链接。" };
   const adopt: Option = { action: "adopt", label: "纳入 profile", needsProfile: true, explain: "" };
-  const unlink: Option = { action: "unlink", label: "删除", danger: true, explain: "只删除这条软链,不动它指向的实体。" };
-  const exempt: Option = { action: "exempt", label: "豁免", explain: "把名称写进 unmanaged.list,以后不再报这一项。" };
+  const unlink: Option = { action: "unlink", label: "删除", danger: true, explain: "删掉运行时目录里这条链接,该运行时就不再用这个 skill。skill 本身的文件不受影响。" };
+  const exempt: Option = { action: "exempt", label: "豁免", explain: "告诉体检「这个不归清单管,别再报了」:名字写进 unmanaged.list,链接和文件都保持原样。适合由别的工具自己安装和维护的 skill。" };
   switch (f.kind) {
     case "PROFILE_DRIFT":
     case "MISSING_LINK":
@@ -19,11 +19,11 @@ function optionsFor(f: Finding, isRuntime: boolean): Option[] {
       return isRuntime ? [resync] : [];
     case "UNMANAGED_ENTRY":
       return isRuntime
-        ? [{ ...adopt, explain: "把它加进所选 profile 的 .list,再同步启用该 profile 的运行时;手工链会被托管链替换。" }, unlink, exempt]
+        ? [{ ...adopt, explain: "把它正式登记到一个分组里(写进该组的 .list),再按分组重新建链接。之后它就由清单管理,用了这个分组的运行时都会自动有它。" }, unlink, exempt]
         : [];
     case "ROGUE_ENTITY":
       return isRuntime
-        ? [{ ...adopt, explain: "把实体从平台目录移到 ~/.cc-switch/skills/,加进所选 profile,再同步。中心库已有同名实体时会拒绝。" }, exempt]
+        ? [{ ...adopt, explain: "把 skill 文件从运行时目录搬到中心库 ~/.cc-switch/skills/,登记到所选分组,再按分组重新建链接。原位置会变成指向中心库的链接,用法不变。中心库已有同名 skill 时会拒绝。" }, exempt]
         : [];
     case "UNPROFILED_ENTITY":
       return [{ ...adopt, explain: "把中心库实体加进所选 profile 并同步。" }];
@@ -63,6 +63,7 @@ export default function AuditPage(props: {
   const [busy, setBusy] = useState(false);
   const [showLow, setShowLow] = useState(false);
   const [lastLog, setLastLog] = useState("");
+  const [help, setHelp] = useState(false);
 
   const runtimeNames = new Set(ov?.runtimes.map((r) => r.name));
   const label = (p: string) => ov?.runtimes.find((r) => r.name === p)?.label ?? p;
@@ -125,13 +126,35 @@ export default function AuditPage(props: {
       />
       <div className="page-body">
         <div className="toolbar">
-          <span className="muted small">同一个 skill 在多个运行时出现同类问题时合并成一行,修复会作用到这一行列出的所有运行时。</span>
+          <button className="link-btn" onClick={() => setHelp((h) => !h)}>
+            <CircleHelp size={13} /> {help ? "收起名词解释" : "这些是什么意思?"}
+          </button>
           <span className="grow" />
           <label className="check">
             <input type="checkbox" checked={showLow} onChange={(e) => setShowLow(e.target.checked)} />
             显示仅提示项({lowCount})
           </label>
         </div>
+        {help && (
+          <section className="panel pad help">
+            <div className="help-grid">
+              <b>正常情况</b>
+              <span>skill 文件只放在中心库 ~/.cc-switch/skills/,各运行时目录里只有指向它的链接,而且链接是按分组清单由脚本建的。</span>
+              <b>手工链接</b>
+              <span>运行时目录里有这个 skill 的链接,但不是按清单建的(以前手动 ln -s 的)。能用,但清单不知道它,改分组时管不到它。</span>
+              <b>散落实体</b>
+              <span>skill 的真实文件直接放在某个运行时目录里(比如 ~/.kiro/skills/ohoai-code-graph 是个文件夹,不是链接),中心库里没有。只有这一个运行时能用,也不受清单管理。</span>
+              <b>未同步</b>
+              <span>清单里写了,但运行时目录里还没链接。重新同步即可。</span>
+              <b>纳入 profile</b>
+              <span>把它正式登记进某个分组,以后由清单统一管理。散落实体会先被搬进中心库。</span>
+              <b>删除</b>
+              <span>只删运行时目录里那条链接,该运行时不再用它,skill 文件不动。</span>
+              <b>豁免</b>
+              <span>登记成「不归清单管」,体检不再报它,什么都不改。适合 hbcli-*、dingtalk-* 这类由外部工具维护的 skill。</span>
+            </div>
+          </section>
+        )}
         <section className="panel scroll">
           {!audit ? (
             <Empty>{loading ? <><Spin /> 体检中…</> : "没有体检结果"}</Empty>
@@ -199,13 +222,14 @@ export default function AuditPage(props: {
             <>
               <label className="field">
                 <span>加入 profile</span>
-                <select value={profile} onChange={(e) => setProfile(e.target.value)}>
-                  {ov.profiles.map((p) => (
-                    <option key={p.name} value={p.name}>
-                      {p.name}(启用于 {ov.runtimes.filter((r) => r.profiles.includes(p.name)).map((r) => r.label).join("、") || "无"})
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  value={profile}
+                  onChange={setProfile}
+                  options={ov.profiles.map((p) => {
+                    const users = ov.runtimes.filter((r) => r.profiles.includes(p.name)).map((r) => r.label);
+                    return { value: p.name, label: p.name, hint: users.length ? `启用于 ${users.join("、")}` : "没有运行时启用" };
+                  })}
+                />
               </label>
               {missingRts.length > 0 && (
                 <div className="warn-text small">

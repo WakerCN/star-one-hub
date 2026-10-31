@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Check, Info, RefreshCw, Search, X } from "lucide-react";
 import { CELL_LABEL, CellState, SkillInfo, SkillsOverview, api } from "../api";
-import { Confirm, Empty, PageHeader, Spin, Tag } from "../ui";
+import { Confirm, Empty, PageHeader, Select, Spin, Tag } from "../ui";
 
 type Staged = Record<string, string[]>;
 
@@ -220,14 +220,12 @@ export default function MatrixPage(props: {
             <Search size={13} />
             <input placeholder="搜索 skill 名称或描述" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
-          <select value={profileFilter} onChange={(e) => setProfileFilter(e.target.value)}>
-            <option value="">全部 profile</option>
-            {ov.profiles.map((p) => (
-              <option key={p.name} value={p.name}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            value={profileFilter}
+            onChange={setProfileFilter}
+            width={150}
+            options={[{ value: "", label: "全部 profile" }, ...ov.profiles.map((p) => ({ value: p.name, label: p.name }))]}
+          />
           <label className="check">
             <input type="checkbox" checked={onlyProblem} onChange={(e) => setOnlyProblem(e.target.checked)} />
             只看异常
