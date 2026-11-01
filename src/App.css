@@ -1207,8 +1207,8 @@ select {
 .skills-page .search input { min-width: 0; }
 .skill-grid {
   display: grid;
-  /* 每列宽度由流式尺寸决定,减列时不重新均分剩余空间。 */
-  grid-template-columns: repeat(auto-fill, min(100%, var(--card-min)));
+  /* 按列均分剩余宽度,铺满卡片列表区域。 */
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--card-min), 100%), 1fr));
   grid-auto-rows: 118px;
   align-content: start;
   flex: 1 1 0;
