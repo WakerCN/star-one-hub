@@ -1383,7 +1383,12 @@ textarea:focus-visible {
 }
 .search:focus-within {
   border-color: var(--accent);
-  box-shadow: var(--ring);
+  box-shadow: none;
+}
+/* 搜索框由外层统一绘制焦点边框,内部 input 不再叠一圈。 */
+.search input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 /* ---------- 页面切换:淡入 + 轻微上移 ----------
@@ -1444,10 +1449,13 @@ textarea:focus-visible {
   background: transparent;
   box-shadow: none;
 }
-/* 图标只做颜色渐变,不位移:位移会让 1px 线条图标在亚像素间抖动 */
+/* 显式设置图标颜色,避免继承父按钮正在过渡的颜色后再过渡一次。 */
 .nav-item svg {
-  transition: color var(--t) var(--ease);
+  color: var(--sub);
+  transition: color var(--t-fast) linear;
 }
+.nav-item:hover svg { color: var(--text); }
+.nav-item.active svg { color: var(--accent); }
 .nav-badge {
   transition: background-color var(--t) var(--ease), transform var(--t) var(--ease-spring);
 }
@@ -1785,3 +1793,25 @@ textarea:focus-visible {
     height var(--t-slow) var(--ease),
     transform var(--t-fast) var(--ease);
 }
+
+/* Profile 搜索结果悬浮在卡片列表上方,不参与面板高度计算。 */
+.profile-search-panel { position: relative; z-index: 2; }
+.profile-picker { position: relative; min-width: 0; }
+.profile-search-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel-2);
+  box-shadow: var(--shadow-2);
+  z-index: 10;
+}
+.profile-search-popover .pick-list { max-height: min(240px, 38vh); animation: none; }
+.profile-search-popover .pick { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 9px 10px; flex-shrink: 0; }
+.profile-search-popover .pick.active { background: var(--accent-soft); }
+.profile-pick-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.profile-pick-desc { color: var(--sub); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.profile-search-empty { display: flex; align-items: center; gap: 6px; padding: 12px 10px; color: var(--sub); font-size: 12px; }
