@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { startTransition, useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Cpu, Grid3x3, LayoutDashboard, Library, Settings, ShieldCheck } from "lucide-react";
@@ -14,7 +14,14 @@ import "./App.css";
 type NavItem = { key: PageKey; label: string; icon: typeof Cpu; badge?: number; tone?: "warn" };
 
 export default function App() {
-  const [page, setPage] = useState<PageKey>("overview");
+  // 侧边栏选中态立即更新(滑块马上开始动画),页面内容放进 transition 里渲染,
+  // 避免切到 Skills 这类重页面时渲染卡住,导致按下回弹和滑块动画一卡一卡
+  const [navPage, setNavPage] = useState<PageKey>("overview");
+  const [page, setPageState] = useState<PageKey>("overview");
+  const setPage = useCallback((p: PageKey) => {
+    setNavPage(p);
+    startTransition(() => setPageState(p));
+  }, []);
   const [statuses, setStatuses] = useState<ServiceStatus[]>([]);
   const [ov, setOv] = useState<SkillsOverview | null>(null);
   const [audit, setAudit] = useState<AuditResult | null>(null);
@@ -63,7 +70,7 @@ export default function App() {
   }, [refreshServices, reloadSkills]);
 
   const blocking = pendingCount(audit);
-  const { ref: navRef, indicator: navIndicator } = useSlidingIndicator<HTMLElement>(".nav-item.active", [page]);
+  const { ref: navRef, indicator: navIndicator } = useSlidingIndicator<HTMLElement>(".nav-item.active", [navPage]);
   const running = statuses.filter((s) => s.state === "running").length;
 
   const groups: { title?: string; items: NavItem[] }[] = [
@@ -92,7 +99,7 @@ export default function App() {
             <div className="nav-group" key={i}>
               {g.title && <div className="nav-title">{g.title}</div>}
               {g.items.map((it) => (
-                <button key={it.key} className={`nav-item ${page === it.key ? "active" : ""}`} onClick={() => setPage(it.key)}>
+                <button key={it.key} className={`nav-item ${navPage === it.key ? "active" : ""}`} onClick={() => setPage(it.key)}>
                   <it.icon size={15} />
                   <span>{it.label}</span>
                   {it.badge !== undefined && <span className={`nav-badge ${it.tone ?? ""}`}>{it.badge}</span>}
@@ -101,7 +108,7 @@ export default function App() {
             </div>
           ))}
         </nav>
-        <button className={`nav-item ${page === "settings" ? "active" : ""}`} onClick={() => setPage("settings")}>
+        <button className={`nav-item ${navPage === "settings" ? "active" : ""}`} onClick={() => setPage("settings")}>
           <Settings size={15} />
           <span>设置</span>
         </button>

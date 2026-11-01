@@ -14,9 +14,9 @@
   --orange: #e8912d;
   --red: #e5483d;
   /* 流式尺寸:随窗口宽度线性变化,没有断点跳变(窗口最小 780,常见 980~1600) */
-  --sidebar-w: clamp(156px, 6vw + 110px, 220px);
-  --page-pad: clamp(14px, 1.4vw + 4px, 28px);
-  --gap: clamp(8px, 0.6vw + 4px, 14px);
+  --sidebar-w: round(clamp(156px, 6vw + 110px, 220px), 1px);
+  --page-pad: round(clamp(14px, 1.4vw + 4px, 28px), 1px);
+  --gap: round(clamp(8px, 0.6vw + 4px, 14px), 1px);
   --sublist-w: clamp(140px, 4vw + 100px, 190px);
   --card-min: clamp(210px, 8vw + 150px, 270px);
   font-family: -apple-system, "SF Pro Text", "PingFang SC", system-ui, sans-serif;
@@ -1727,4 +1727,60 @@ textarea:focus-visible {
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
+}
+
+/* ---------- 防抖:悬停时其他卡片里的图标不再闪 ----------
+   原因:卡片网格按列均分,图标落在小数像素上;悬停时彩虹边框开始动画,
+   WebKit 临时为它新建合成层并重绘周围内容,小数像素上的线条图标每次重绘的抗锯齿不同,看起来在抖。
+   做法:网格常驻一个合成层(重绘只发生在层内,不再改变层结构),彩虹边框自身也常驻图层,
+   图标用整数尺寸并关闭背面绘制,减少亚像素重采样。 */
+.skill-grid,
+.svc-grid,
+.stat-grid {
+  will-change: transform;
+  transform: translateZ(0);
+}
+.svc-card::before,
+.skill-card::before,
+.stat::before {
+  will-change: opacity;
+}
+.rt-svg,
+.rt-generic,
+.skill-name svg,
+.skill-card svg {
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+/* ---------- 侧边栏按下:选中块跟着缩放,松开回弹 ---------- */
+.nav-item {
+  transition:
+    background-color var(--t) var(--ease),
+    color var(--t) var(--ease),
+    transform var(--t) var(--ease-spring);
+}
+.nav-item:active {
+  transform: scale(0.96);
+  transition:
+    background-color var(--t) var(--ease),
+    color var(--t) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+.nav > .slide-indicator {
+  transition:
+    top var(--t-slow) var(--ease),
+    left var(--t-slow) var(--ease),
+    width var(--t-slow) var(--ease),
+    height var(--t-slow) var(--ease),
+    transform var(--t) var(--ease-spring);
+}
+.nav:has(.nav-item.active:active) > .slide-indicator {
+  transform: scale(0.96);
+  transition:
+    top var(--t-slow) var(--ease),
+    left var(--t-slow) var(--ease),
+    width var(--t-slow) var(--ease),
+    height var(--t-slow) var(--ease),
+    transform var(--t-fast) var(--ease);
 }
