@@ -1441,11 +1441,9 @@ textarea:focus-visible {
   background: transparent;
   box-shadow: none;
 }
+/* 图标只做颜色渐变,不位移:位移会让 1px 线条图标在亚像素间抖动 */
 .nav-item svg {
-  transition: color var(--t) var(--ease), transform var(--t) var(--ease);
-}
-.nav-item:hover svg {
-  transform: translateX(1px);
+  transition: color var(--t) var(--ease);
 }
 .nav-badge {
   transition: background-color var(--t) var(--ease), transform var(--t) var(--ease-spring);
@@ -1463,12 +1461,62 @@ textarea:focus-visible {
   border-radius: var(--radius);
   box-shadow: var(--shadow-1);
 }
+/* 悬停:不浮起,边框换成流动的彩虹渐变(参照 Multica 运行中 agent 的边框) */
+@property --rainbow-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.svc-card,
+.skill-card,
+.stat {
+  position: relative;
+}
+.svc-card::before,
+.skill-card::before,
+.stat::before {
+  content: "";
+  position: absolute;
+  /* 卡片自身 overflow:hidden,伪元素放在边框内侧;悬停时把原边框设为透明,由彩虹圈替代 */
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--rainbow-angle),
+    #ff5f6d,
+    #ffc371,
+    #f9f871,
+    #47e891,
+    #3bb8ff,
+    #7a6bff,
+    #e86bff,
+    #ff5f6d
+  );
+  /* 只保留 padding 那一圈,中间挖空 */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t) var(--ease);
+  animation: rainbow-spin 3s linear infinite;
+  animation-play-state: paused;
+}
 .svc-card:hover,
 .skill-card:hover,
 .stat:hover {
-  transform: translateY(-2px);
-  border-color: #424858;
-  box-shadow: var(--shadow-2);
+  border-color: transparent;
+}
+.svc-card:hover::before,
+.skill-card:hover::before,
+.stat:hover::before {
+  opacity: 1;
+  animation-play-state: running;
+}
+@keyframes rainbow-spin {
+  to {
+    --rainbow-angle: 360deg;
+  }
 }
 
 /* 卡片进场:前 12 张依次淡入,其余直接出现(避免长列表等太久) */
