@@ -1202,6 +1202,8 @@ select {
   gap: 12px;
 }
 .skill-card {
+  height: 240px;
+  overflow: hidden;
   min-width: 0;
   padding: 16px;
   border: 1px solid var(--border);
@@ -1211,12 +1213,14 @@ select {
   flex-direction: column;
   gap: 12px;
 }
-.skill-card-head { display: flex; align-items: flex-start; gap: 8px; }
+.skill-card-head { display: flex; align-items: flex-start; gap: 8px; flex-shrink: 0; }
 .skill-card-head .skill-name { flex: 1; min-width: 0; align-items: flex-start; gap: 6px; }
 .skill-card .name-btn { font-size: 13px; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
 .skill-card .skill-name > span { overflow-wrap: anywhere; }
-.skill-card-desc { margin: 0; color: var(--sub); font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; user-select: text; }
-.skill-card-meta { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.skill-card .name-btn, .skill-card .skill-name > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.skill-card-desc { margin: 0; color: var(--sub); font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; user-select: text; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; height: 3.3em; flex-shrink: 0; }
+.skill-card-meta { margin-top: auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; flex-shrink: 1; }
+.skill-card-meta > * { flex-shrink: 0; }
 .skill-card :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
 .skills-page .toolbar .mono { overflow-wrap: anywhere; }
 .skills-page .pick { flex-wrap: wrap; }

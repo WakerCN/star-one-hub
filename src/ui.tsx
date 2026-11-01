@@ -209,7 +209,7 @@ async function reveal(path: string) {
 
 /**
  * skill 名:点击在 Finder 打开它的目录;右侧小按钮打开详情。
- * 详情通过按钮主动打开,不在悬停时展示。
+ * 悬停名称显示描述,右侧按钮主动打开完整详情。
  */
 export function SkillName(props: { name: string; path?: string; desc?: string; onDetail?: () => void }) {
   return (
@@ -219,11 +219,12 @@ export function SkillName(props: { name: string; path?: string; desc?: string; o
           className="link-btn name-btn"
           onClick={() => reveal(props.path!)}
           aria-label={`在 Finder 中打开 ${props.name}`}
+          data-tip={props.desc || undefined}
         >
           {props.name}
         </button>
       ) : (
-        <span>{props.name}</span>
+        <span data-tip={props.desc || undefined}>{props.name}</span>
       )}
       {props.onDetail && (
         <button className="btn ghost icon-xs" onClick={props.onDetail} aria-label={`${props.name} 详情`}>
@@ -256,7 +257,7 @@ export function SkillCard(props: {
   return (
     <article className="skill-card">
       <div className="skill-card-head">
-        <SkillName name={props.name} path={props.path} onDetail={props.onDetail} />
+        <SkillName name={props.name} path={props.path} desc={props.description} onDetail={props.onDetail} />
         {props.action}
       </div>
       <p className="skill-card-desc">{props.description || "暂无描述"}</p>
