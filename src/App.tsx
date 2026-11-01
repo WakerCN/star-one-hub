@@ -48,6 +48,12 @@ export default function App() {
   }, [toast]);
 
   useEffect(() => {
+    const onToast = (e: Event) => toast((e as CustomEvent<string>).detail);
+    window.addEventListener("app-toast", onToast);
+    return () => window.removeEventListener("app-toast", onToast);
+  }, [toast]);
+
+  useEffect(() => {
     refreshServices();
     reloadSkills();
     const un = listen<ServiceStatus[]>("status-updated", (e) => setStatuses(e.payload));

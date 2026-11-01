@@ -1147,3 +1147,41 @@ select {
     opacity: 1;
   }
 }
+
+/* ---------- 打开本地目录 ---------- */
+
+.skill-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.btn.icon-xs {
+  height: 20px;
+  padding: 0 4px;
+  opacity: 0;
+}
+tr:hover .btn.icon-xs {
+  opacity: 1;
+}
+.name-btn:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.path-link {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+  background: transparent;
+  color: var(--sub);
+  padding: 0;
+  text-align: left;
+  word-break: break-all;
+  font-size: 11px;
+}
+.path-link svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.path-link:hover {
+  color: var(--accent);
+}

@@ -152,6 +152,7 @@ export const api = {
   setMember: (profile: string, skill: string, enabled: boolean) =>
     invoke<string>("skills_set_member", { profile, skill, enabled }),
   fix: (req: FixRequest) => invoke<string>("skills_fix", { req }),
+  openInFinder: (path: string) => invoke<void>("open_in_finder", { path }),
 };
 
 /** 体检待处理数:同一个 skill 的同类问题合并后计数,和体检页表格行数一致 */

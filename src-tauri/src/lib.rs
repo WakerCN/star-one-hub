@@ -215,6 +215,28 @@ async fn skills_fix(req: skills::FixRequest) -> Result<String, String> {
     blocking(move || locked(|| skills::fix(&req))).await
 }
 
+/// 在 Finder 中打开本地目录（skill 目录、链接目标等）。
+/// 只允许 HOME 下已存在的路径，避免被前端拿去打开任意位置。
+#[tauri::command]
+fn open_in_finder(path: String) -> Result<(), String> {
+    let home = dirs::home_dir().ok_or("找不到 HOME")?;
+    let p = std::path::PathBuf::from(&path);
+    let real = p.canonicalize().map_err(|_| format!("路径不存在: {}", path))?;
+    let home_real = home.canonicalize().unwrap_or(home);
+    if !real.starts_with(&home_real) {
+        return Err(format!("只允许打开 HOME 下的目录: {}", path));
+    }
+    // 目录直接打开；文件则在 Finder 中选中它
+    let mut c = std::process::Command::new("open");
+    if real.is_dir() {
+        c.arg(&real);
+    } else {
+        c.arg("-R").arg(&real);
+    }
+    c.status().map_err(|e| format!("打开失败: {}", e))?;
+    Ok(())
+}
+
 /// 菜单栏模板图标（黑色 + 透明，macOS 按深浅色自动反色）
 fn tray_icon() -> Image<'static> {
     Image::from_bytes(include_bytes!("../icons/tray-template.png"))
@@ -256,7 +278,8 @@ pub fn run() {
             skills_audit,
             skills_apply_runtimes,
             skills_set_member,
-            skills_fix
+            skills_fix,
+            open_in_finder
         ])
         .setup(|app| {
             // Regular 模式:Dock 里也显示图标(同时保留菜单栏图标)
@@ -340,4 +363,13 @@ pub fn run() {
             }
             let _ = (app, event);
         });
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn open_in_finder_rejects_outside_home_and_missing() {
+        assert!(super::open_in_finder("/etc".into()).unwrap_err().contains("HOME"));
+        assert!(super::open_in_finder("/Users/nobody/x".into()).unwrap_err().contains("不存在"));
+    }
 }

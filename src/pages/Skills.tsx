@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import { CELL_LABEL, CellState, Runtime, SkillInfo, SkillsOverview } from "../api";
-import { Empty, PageHeader, Select, Spin, Tag } from "../ui";
+import { Empty, PageHeader, PathLink, Select, SkillName, Spin, Tag } from "../ui";
 import { RuntimeIcon } from "../runtimeIcon";
 import ProfileView from "./Profiles";
 
@@ -80,7 +80,7 @@ function Detail(props: { ov: SkillsOverview; skill: SkillInfo; onClose: () => vo
         <p className="desc">{skill.description || "(SKILL.md 没有 description)"}</p>
         <dl className="kv">
           <dt>文件位置</dt>
-          <dd className="mono">{skill.path}</dd>
+          <dd><PathLink path={skill.path} /></dd>
           <dt>所属 profile</dt>
           <dd>{skill.profiles.join("、") || "无"}</dd>
         </dl>
@@ -99,7 +99,7 @@ function Detail(props: { ov: SkillsOverview; skill: SkillInfo; onClose: () => vo
                 <tr key={r.name}>
                   <td className="left nowrap"><RuntimeIcon rt={r} withName /></td>
                   <td className="left">{c ? <Tag tone={CELL_TONE[c.state]}>{CELL_LABEL[c.state]}</Tag> : <span className="muted small">未启用</span>}</td>
-                  <td className="left mono small">{c?.target ?? ""}</td>
+                  <td className="left small">{c ? <PathLink path={`${r.dir}/${skill.name}`} /> : ""}</td>
                 </tr>
               );
             })}
@@ -155,9 +155,7 @@ function AllView(props: { ov: SkillsOverview; open: (s: SkillInfo) => void }) {
               return (
                 <tr key={s.name}>
                   <td className="left nowrap">
-                    <button className="link-btn name-btn" onClick={() => props.open(s)} data-tip={s.description || undefined}>
-                      {s.name}
-                    </button>
+                    <SkillName name={s.name} path={s.path} desc={s.description} onDetail={() => props.open(s)} />
                   </td>
                   <td className="left nowrap muted small">{SOURCE_LABEL[s.source]}</td>
                   <td className="left">{s.profiles.length ? s.profiles.map((p) => <Tag key={p}>{p}</Tag>) : <span className="muted small">无</span>}</td>
@@ -229,11 +227,7 @@ function RuntimeView(props: { ov: SkillsOverview; open: (s: SkillInfo) => void }
                 return (
                   <tr key={n}>
                     <td className="left nowrap">
-                      {s ? (
-                        <button className="link-btn name-btn" onClick={() => props.open(s)}>{n}</button>
-                      ) : (
-                        n
-                      )}
+                      <SkillName name={n} path={`${rt.dir}/${n}`} desc={s?.description} onDetail={s ? () => props.open(s) : undefined} />
                     </td>
                     <td className="left"><Tag tone={CELL_TONE[c.state]}>{CELL_LABEL[c.state]}</Tag></td>
                     <td className="left">

@@ -1,7 +1,7 @@
 import { ReactNode, useMemo, useState } from "react";
 import { Plus, Search, X } from "lucide-react";
 import { SkillsOverview, api } from "../api";
-import { Confirm, Empty, Spin, Tag } from "../ui";
+import { Confirm, Empty, SkillName, Spin, Tag } from "../ui";
 import { RuntimeIcon } from "../runtimeIcon";
 
 type Pending = { skill: string; enabled: boolean };
@@ -115,7 +115,7 @@ export default function ProfileView(props: {
               <tbody>
                 {profile.skills.map((n) => (
                   <tr key={n}>
-                    <td className="left nowrap">{n}</td>
+                    <td className="left nowrap"><SkillName name={n} path={desc.get(n)?.path} desc={desc.get(n)?.description} /></td>
                     <td className="left muted small ellipsis-cell" data-tip={desc.get(n)?.description || undefined}>{desc.get(n)?.description}</td>
                     <td>
                       <button className="btn ghost" data-tip="移出" onClick={() => setPending({ skill: n, enabled: false })}>

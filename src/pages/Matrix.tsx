@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Check, Info, RefreshCw, Search, X } from "lucide-react";
 import { CELL_LABEL, CellState, SkillInfo, SkillsOverview, api } from "../api";
-import { Confirm, Empty, PageHeader, Select, Spin, Tag } from "../ui";
+import { Confirm, Empty, PageHeader, PathLink, Select, SkillName, Spin, Tag } from "../ui";
 import { RuntimeIcon } from "../runtimeIcon";
 
 type Staged = Record<string, string[]>;
@@ -256,9 +256,7 @@ export default function MatrixPage(props: {
               {rows.map((s) => (
                 <tr key={s.name}>
                   <td className="left">
-                    <button className="link-btn name-btn" onClick={() => setDetail(s)} data-tip={s.description || undefined}>
-                      {s.name}
-                    </button>
+                    <SkillName name={s.name} path={s.path} desc={s.description} onDetail={() => setDetail(s)} />
                   </td>
                   <td className="left">
                     {s.profiles.length ? (
@@ -318,7 +316,7 @@ export default function MatrixPage(props: {
             <p className="desc">{detail.description || "(SKILL.md 没有 description)"}</p>
             <dl className="kv">
               <dt>实体路径</dt>
-              <dd className="mono">{detail.path}</dd>
+              <dd><PathLink path={detail.path} /></dd>
               <dt>所属 profile</dt>
               <dd>{detail.profiles.join("、") || "无"}</dd>
             </dl>
@@ -330,7 +328,7 @@ export default function MatrixPage(props: {
                     <tr key={r.name}>
                       <td className="left"><RuntimeIcon rt={r} withName /></td>
                       <td className="left">{c ? CELL_LABEL[c.state] : "未启用"}</td>
-                      <td className="left mono small">{c?.target ?? ""}</td>
+                      <td className="left small">{c?.target ? <PathLink path={c.target.startsWith("/") ? c.target : `${r.dir}/${detail.name}`} /> : ""}</td>
                     </tr>
                   );
                 })}

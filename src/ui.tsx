@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Check, ChevronDown, LoaderCircle } from "lucide-react";
+import { Check, ChevronDown, FolderOpen, Info, LoaderCircle } from "lucide-react";
+import { api } from "./api";
 
 export function PageHeader(props: { title: string; sub?: ReactNode; actions?: ReactNode }) {
   return (
@@ -193,5 +194,52 @@ export function TooltipLayer() {
     >
       {tip.text}
     </div>
+  );
+}
+
+// ---------- 打开本地目录 ----------
+
+async function reveal(path: string) {
+  try {
+    await api.openInFinder(path);
+  } catch (e) {
+    window.dispatchEvent(new CustomEvent("app-toast", { detail: `打开失败: ${e}` }));
+  }
+}
+
+/**
+ * skill 名:点击在 Finder 打开它的目录;右侧小按钮打开详情。
+ * desc 作为 hover 提示。
+ */
+export function SkillName(props: { name: string; path?: string; desc?: string; onDetail?: () => void }) {
+  return (
+    <span className="skill-name">
+      {props.path ? (
+        <button
+          className="link-btn name-btn"
+          onClick={() => reveal(props.path!)}
+          data-tip={`${props.desc ? props.desc + "\n\n" : ""}点击在 Finder 中打开\n${props.path.replace(/^\/Users\/[^/]+/, "~")}`}
+        >
+          {props.name}
+        </button>
+      ) : (
+        <span>{props.name}</span>
+      )}
+      {props.onDetail && (
+        <button className="btn ghost icon-xs" onClick={props.onDetail} data-tip="详情:描述与各运行时链接">
+          <Info size={12} />
+        </button>
+      )}
+    </span>
+  );
+}
+
+/** 可点击的路径:在 Finder 中打开 */
+export function PathLink({ path }: { path: string }) {
+  return (
+    <button className="path-link mono" onClick={() => reveal(path)} data-tip="在 Finder 中打开">
+      <FolderOpen size={11} />
+      <span>{path}</span>
+    </button>
   );
 }
