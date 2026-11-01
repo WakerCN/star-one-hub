@@ -1307,3 +1307,376 @@ select {
 .rt-col .rt-name { flex-wrap: wrap; row-gap: 3px; }
 .rt-col .mono { overflow-wrap: anywhere; }
 .toggle-th { font-size: clamp(10px, 0.3vw + 8px, 11px); letter-spacing: -0.1px; }
+
+/* =====================================================================
+   动效与风格统一(放在文件末尾,覆盖前面的静态样式)
+   ===================================================================== */
+
+:root {
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1); /* 出场:快启慢停 */
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1); /* 轻微回弹,用于选中/勾选 */
+  --t-fast: 120ms;
+  --t: 200ms;
+  --t-slow: 320ms;
+  --radius: 10px;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-2: 0 6px 18px rgba(0, 0, 0, 0.32);
+  --ring: 0 0 0 2px rgba(59, 141, 255, 0.45);
+}
+
+/* ---------- 底色:内容区一层很淡的顶部光晕,侧边栏轻微渐变 ---------- */
+
+.content {
+  background:
+    radial-gradient(1200px 380px at 30% -120px, rgba(59, 141, 255, 0.07), transparent 70%),
+    var(--bg);
+}
+.sidebar {
+  background: linear-gradient(180deg, #1f2230 0%, var(--sidebar) 40%);
+}
+
+/* ---------- 通用过渡:所有可交互元素颜色/边框/阴影都渐变 ---------- */
+
+button,
+.btn,
+.tag,
+.search,
+.select-trigger,
+.panel,
+.svc-card,
+.skill-card,
+.stat,
+.sublist-item,
+.toggle,
+.cell-dot,
+.dot,
+.path-link,
+.link-btn,
+input,
+select,
+textarea {
+  transition:
+    background-color var(--t) var(--ease),
+    color var(--t) var(--ease),
+    border-color var(--t) var(--ease),
+    box-shadow var(--t) var(--ease),
+    opacity var(--t) var(--ease),
+    transform var(--t) var(--ease);
+}
+
+/* 按下有轻微回缩,松开回弹 */
+.btn:active:not(:disabled),
+.nav-item:active,
+.sublist-item:active,
+.segmented button:active,
+.select-item:active {
+  transform: scale(0.97);
+  transition-duration: var(--t-fast);
+}
+
+/* 键盘焦点统一成柔和蓝色外圈 */
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+.search:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+}
+
+/* ---------- 页面切换:淡入 + 轻微上移 ----------
+   进场动画都用 backwards:结束后不残留 transform,
+   否则会盖掉卡片 hover 的浮起,也会让页面内 fixed 定位的弹窗错位 */
+
+.content > .page {
+  animation: page-in var(--t-slow) var(--ease) backwards;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- 侧边栏 / 分段切换:滑动的选中块 ---------- */
+
+.nav,
+.segmented {
+  position: relative;
+}
+.slide-indicator {
+  position: absolute;
+  z-index: 0;
+  border-radius: 7px;
+  pointer-events: none;
+  transition:
+    top var(--t-slow) var(--ease),
+    left var(--t-slow) var(--ease),
+    width var(--t-slow) var(--ease),
+    height var(--t-slow) var(--ease);
+}
+.nav > .slide-indicator {
+  background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.segmented > .slide-indicator {
+  border-radius: 6px;
+  background: var(--panel-2);
+  box-shadow: var(--shadow-1);
+}
+.nav .nav-item,
+.segmented button {
+  position: relative;
+  z-index: 1;
+}
+/* 选中背景交给滑块画,项本身保持透明,否则会和滑块叠成两层 */
+.nav .nav-item.active,
+.segmented button.active {
+  background: transparent;
+  box-shadow: none;
+}
+.nav-item svg {
+  transition: color var(--t) var(--ease), transform var(--t) var(--ease);
+}
+.nav-item:hover svg {
+  transform: translateX(1px);
+}
+.nav-badge {
+  transition: background-color var(--t) var(--ease), transform var(--t) var(--ease-spring);
+}
+.nav-item.active .nav-badge {
+  transform: scale(1.05);
+}
+
+/* ---------- 卡片:悬停轻微浮起 ---------- */
+
+.panel,
+.svc-card,
+.skill-card,
+.stat {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+}
+.svc-card:hover,
+.skill-card:hover,
+.stat:hover {
+  transform: translateY(-2px);
+  border-color: #424858;
+  box-shadow: var(--shadow-2);
+}
+
+/* 卡片进场:前 12 张依次淡入,其余直接出现(避免长列表等太久) */
+.skill-grid > *,
+.svc-grid > *,
+.stat-grid > * {
+  animation: card-in var(--t-slow) var(--ease) backwards;
+}
+.skill-grid > :nth-child(2), .svc-grid > :nth-child(2), .stat-grid > :nth-child(2) { animation-delay: 25ms; }
+.skill-grid > :nth-child(3), .svc-grid > :nth-child(3), .stat-grid > :nth-child(3) { animation-delay: 50ms; }
+.skill-grid > :nth-child(4), .svc-grid > :nth-child(4) { animation-delay: 75ms; }
+.skill-grid > :nth-child(5), .svc-grid > :nth-child(5) { animation-delay: 100ms; }
+.skill-grid > :nth-child(6), .svc-grid > :nth-child(6) { animation-delay: 125ms; }
+.skill-grid > :nth-child(7) { animation-delay: 150ms; }
+.skill-grid > :nth-child(8) { animation-delay: 175ms; }
+.skill-grid > :nth-child(9) { animation-delay: 200ms; }
+.skill-grid > :nth-child(10) { animation-delay: 225ms; }
+.skill-grid > :nth-child(11) { animation-delay: 250ms; }
+.skill-grid > :nth-child(12) { animation-delay: 275ms; }
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- 表格行 ---------- */
+
+.grid-table tbody td {
+  transition: background-color var(--t-fast) var(--ease);
+}
+.grid-table tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+/* ---------- 勾选框 / 状态点 ---------- */
+
+.toggle:hover {
+  transform: scale(1.06);
+}
+.toggle.on {
+  box-shadow: 0 0 0 0 rgba(59, 141, 255, 0);
+}
+.toggle svg {
+  animation: pop-in var(--t) var(--ease-spring) both;
+}
+@keyframes pop-in {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.toggle.pending {
+  animation: pending-glow 1.6s ease-in-out infinite;
+}
+@keyframes pending-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px rgba(59, 141, 255, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(59, 141, 255, 0.4);
+  }
+}
+.cell-dot.pending-add,
+.cell-dot.pending-remove {
+  animation: pop-in var(--t) var(--ease-spring) both;
+}
+
+/* ---------- 弹窗 / 抽屉 / 下拉 / 提示 ---------- */
+
+.modal-mask {
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: fade-in var(--t) var(--ease) both;
+}
+.modal {
+  border-radius: 14px;
+  animation: modal-in var(--t-slow) var(--ease) both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.drawer {
+  animation: drawer-in var(--t-slow) var(--ease) both;
+}
+@keyframes drawer-in {
+  from {
+    opacity: 0.4;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.select-trigger svg {
+  transition: transform var(--t) var(--ease), color var(--t) var(--ease);
+}
+.select-trigger.open svg {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+.select-menu {
+  transform-origin: top center;
+  animation: menu-in var(--t) var(--ease) both;
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.select-check svg {
+  animation: pop-in var(--t) var(--ease-spring) both;
+}
+
+.tooltip {
+  animation: tip-in var(--t) var(--ease) both;
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.toast {
+  animation: toast-in var(--t-slow) var(--ease-spring) both;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* 名词解释、提示条展开 */
+.help,
+.notice,
+.pick-list {
+  animation: card-in var(--t) var(--ease) backwards;
+}
+
+/* 状态点:运行中带呼吸光 */
+.dot-ok {
+  animation: breathe 2.8s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 4px rgba(34, 181, 115, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 9px rgba(34, 181, 115, 0.85);
+  }
+}
+
+/* 滚动条滑块也渐变 */
+::-webkit-scrollbar-thumb {
+  transition: background-color var(--t) var(--ease);
+}
+
+/* ---------- 系统开启「减弱动态效果」时关闭动画 ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

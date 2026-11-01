@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import { CELL_LABEL, CellState, Runtime, SkillInfo, SkillsOverview } from "../api";
-import { Empty, PageHeader, PathLink, Select, SkillCard, Spin, Tag } from "../ui";
+import { Empty, PageHeader, PathLink, Select, SkillCard, Spin, Tag, useSlidingIndicator } from "../ui";
 import { RuntimeIcon } from "../runtimeIcon";
 import ProfileView from "./Profiles";
 
@@ -29,8 +29,10 @@ function Modes(props: { mode: Mode; setMode: (m: Mode) => void }) {
     ["runtime", "按运行时"],
     ["profile", "按 Profile"],
   ];
+  const { ref, indicator } = useSlidingIndicator<HTMLDivElement>(".active", [props.mode]);
   return (
-    <div className="segmented">
+    <div className="segmented" ref={ref}>
+      {indicator}
       {items.map(([k, l]) => (
         <button key={k} className={props.mode === k ? "active" : ""} onClick={() => props.setMode(k)}>
           {l}

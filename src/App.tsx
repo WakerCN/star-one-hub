@@ -8,7 +8,7 @@ import MatrixPage from "./pages/Matrix";
 import SkillsPage from "./pages/Skills";
 import AuditPage from "./pages/Audit";
 import { OverviewPage, PageKey, SettingsPage } from "./pages/Misc";
-import { TooltipLayer } from "./ui";
+import { TooltipLayer, useSlidingIndicator } from "./ui";
 import "./App.css";
 
 type NavItem = { key: PageKey; label: string; icon: typeof Cpu; badge?: number; tone?: "warn" };
@@ -63,6 +63,7 @@ export default function App() {
   }, [refreshServices, reloadSkills]);
 
   const blocking = pendingCount(audit);
+  const { ref: navRef, indicator: navIndicator } = useSlidingIndicator<HTMLElement>(".nav-item.active", [page]);
   const running = statuses.filter((s) => s.state === "running").length;
 
   const groups: { title?: string; items: NavItem[] }[] = [
@@ -85,7 +86,8 @@ export default function App() {
           <img src="/app-icon.svg" alt="" width={22} height={22} />
           星一枢
         </div>
-        <nav className="nav">
+        <nav className="nav" ref={navRef}>
+          {navIndicator}
           {groups.map((g, i) => (
             <div className="nav-group" key={i}>
               {g.title && <div className="nav-title">{g.title}</div>}

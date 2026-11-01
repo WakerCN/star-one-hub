@@ -265,3 +265,30 @@ export function SkillCard(props: {
     </article>
   );
 }
+
+// ---------- 滑动指示器 ----------
+
+/**
+ * 在容器里给当前选中项画一块会滑动的背景。
+ * 容器需要 position: relative;选中项用 selector 找(如 ".active")。
+ * 窗口缩放、内容变化时重新测量。
+ */
+export function useSlidingIndicator<T extends HTMLElement>(selector: string, deps: unknown[]) {
+  const ref = useRef<T>(null);
+  const [style, setStyle] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const measure = () => {
+      const el = box.querySelector(selector) as HTMLElement | null;
+      if (!el) return setStyle(null);
+      setStyle({ left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return { ref, indicator: style ? <span className="slide-indicator" style={style} /> : null };
+}
