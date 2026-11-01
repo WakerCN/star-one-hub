@@ -90,7 +90,7 @@ export default function App() {
     <div className="shell">
       <aside className="sidebar" data-tauri-drag-region="deep">
         <div className="sidebar-brand">
-          <img src="/app-icon.svg" alt="" width={22} height={22} />
+          <img src="/app-icon.svg" alt="" width={34} height={34} className="brand-icon" />
           星一枢
         </div>
         <nav className="nav" ref={navRef}>
