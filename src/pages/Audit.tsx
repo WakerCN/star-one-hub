@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { CircleHelp, RefreshCw, Wrench } from "lucide-react";
 import { pendingCount, AuditResult, Finding, FixRequest, KIND_LABEL, SEVERITY, SkillsOverview, api } from "../api";
 import { Confirm, Empty, PageHeader, Select, Spin, Tag } from "../ui";
+import { RuntimeIcon } from "../runtimeIcon";
 
 type Option = { action: FixRequest["action"]; label: string; needsProfile?: boolean; danger?: boolean; explain: string };
 
@@ -119,7 +120,7 @@ export default function AuditPage(props: {
         title="体检"
         sub={audit ? `audit.py · 中心库 ${audit.canon_count} 个实体 · ${pendingCount(audit)} 项需处理` : "audit.py"}
         actions={
-          <button className="btn ghost" onClick={reload} disabled={loading} title="重新体检">
+          <button className="btn ghost" onClick={reload} disabled={loading} data-tip="重新体检">
             {loading ? <Spin size={14} /> : <RefreshCw size={14} />}
           </button>
         }
@@ -180,8 +181,8 @@ export default function AuditPage(props: {
                       <td className="left"><Tag tone={TONE[SEVERITY[f.kind]]}>{SEVERITY[f.kind]}</Tag></td>
                       <td className="left nowrap">{KIND_LABEL[f.kind] ?? f.kind}</td>
                       <td className="left nowrap">{f.skill}</td>
-                      <td className="left">{f.platforms.map((p) => <Tag key={p}>{label(p)}</Tag>)}</td>
-                      <td className="left muted small detail-cell" title={f.detail}>{f.detail}</td>
+                      <td className="left"><span className="rt-icons">{f.platforms.map((p) => { const r = ov?.runtimes.find((x) => x.name === p); return r ? <RuntimeIcon key={p} rt={r} /> : <Tag key={p}>{label(p)}</Tag>; })}</span></td>
+                      <td className="left muted small detail-cell" data-tip={f.detail}>{f.detail}</td>
                       <td className="left nowrap">
                         {opts.length ? (
                           opts.map((o) => (

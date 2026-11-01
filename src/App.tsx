@@ -8,6 +8,7 @@ import MatrixPage from "./pages/Matrix";
 import SkillsPage from "./pages/Skills";
 import AuditPage from "./pages/Audit";
 import { OverviewPage, PageKey, SettingsPage } from "./pages/Misc";
+import { TooltipLayer } from "./ui";
 import "./App.css";
 
 type NavItem = { key: PageKey; label: string; icon: typeof Cpu; badge?: number; tone?: "warn" };
@@ -110,6 +111,7 @@ export default function App() {
       </main>
 
       {toastMsg && <div className="toast">{toastMsg}</div>}
+      <TooltipLayer />
     </div>
   );
 }

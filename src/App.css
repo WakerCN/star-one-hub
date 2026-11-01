@@ -1085,3 +1085,65 @@ select {
   flex: 1;
   min-height: 0;
 }
+
+/* ---------- 运行时图标 ---------- */
+
+.rt-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  vertical-align: middle;
+  min-width: 0;
+}
+.rt-svg {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: #e6e8ee; /* 单色图标(Hermes)走 currentColor */
+}
+.rt-svg svg {
+  width: 100%;
+  height: 100%;
+}
+.rt-generic {
+  color: #8dbaff;
+  flex-shrink: 0;
+}
+.rt-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rt-icons {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* ---------- Tooltip ---------- */
+
+.tooltip {
+  position: fixed;
+  z-index: 100;
+  max-width: min(380px, calc(100vw - 16px));
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #343846;
+  border: 1px solid #434958;
+  color: var(--text);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  animation: tip-in 0.12s ease-out;
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

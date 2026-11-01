@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Check, Info, RefreshCw, Search, X } from "lucide-react";
 import { CELL_LABEL, CellState, SkillInfo, SkillsOverview, api } from "../api";
 import { Confirm, Empty, PageHeader, Select, Spin, Tag } from "../ui";
+import { RuntimeIcon } from "../runtimeIcon";
 
 type Staged = Record<string, string[]>;
 
@@ -124,7 +125,7 @@ export default function MatrixPage(props: {
         sub="上表决定每个运行时启用哪些 profile;下表是各运行时目录里的实际结果"
         actions={
           <>
-            <button className="btn ghost" onClick={reload} title="刷新" disabled={loading}>
+            <button className="btn ghost" onClick={reload} data-tip="刷新" disabled={loading}>
               {loading ? <Spin size={14} /> : <RefreshCw size={14} />}
             </button>
             {changes.length > 0 && (
@@ -136,7 +137,7 @@ export default function MatrixPage(props: {
               className="btn primary"
               disabled={changes.length === 0 || !!invalid}
               onClick={() => setConfirming(true)}
-              title={invalid ? "每个运行时至少保留一个 profile" : undefined}
+              data-tip={invalid ? "每个运行时至少保留一个 profile" : undefined}
             >
               同步 {changes.length} 个运行时
             </button>
@@ -173,7 +174,7 @@ export default function MatrixPage(props: {
                   <tr key={r.name} className={changed ? "row-changed" : ""}>
                     <td className="left">
                       <div className="rt-name">
-                        {r.label}
+                        <RuntimeIcon rt={r} withName />
                         {r.shared && (
                           <Tag tone="warn" title="多个工具共读这个目录,改动影响所有读者">
                             共享目录
@@ -191,7 +192,7 @@ export default function MatrixPage(props: {
                           <button
                             className={`toggle ${on ? "on" : ""} ${on !== was ? "pending" : ""}`}
                             onClick={() => toggle(r.name, p.name)}
-                            title={`${on ? "取消" : "启用"} ${p.name}(${p.skills.length + Object.keys(p.external).length} 项)`}
+                            data-tip={`${on ? "取消" : "启用"} ${p.name}(${p.skills.length + Object.keys(p.external).length} 项)`}
                           >
                             {on && <Check size={12} />}
                           </button>
@@ -247,7 +248,7 @@ export default function MatrixPage(props: {
                 <th className="left">Skill({rows.length})</th>
                 <th className="left">Profile</th>
                 {ov.runtimes.map((r) => (
-                  <th key={r.name}>{r.label.replace(/（.*$/, "")}</th>
+                  <th key={r.name}><RuntimeIcon rt={r} size={17} /></th>
                 ))}
               </tr>
             </thead>
@@ -255,7 +256,7 @@ export default function MatrixPage(props: {
               {rows.map((s) => (
                 <tr key={s.name}>
                   <td className="left">
-                    <button className="link-btn name-btn" onClick={() => setDetail(s)}>
+                    <button className="link-btn name-btn" onClick={() => setDetail(s)} data-tip={s.description || undefined}>
                       {s.name}
                     </button>
                   </td>
@@ -289,7 +290,7 @@ export default function MatrixPage(props: {
                       title = "已启用";
                     }
                     return (
-                      <td key={r.name} title={title}>
+                      <td key={r.name} data-tip={title}>
                         <i className={`cell-dot ${cls}`} />
                         {cls === "problem" && <span className="cell-note">{title}</span>}
                       </td>
@@ -327,7 +328,7 @@ export default function MatrixPage(props: {
                   const c = ov.cells[r.name]?.[detail.name];
                   return (
                     <tr key={r.name}>
-                      <td className="left">{r.label}</td>
+                      <td className="left"><RuntimeIcon rt={r} withName /></td>
                       <td className="left">{c ? CELL_LABEL[c.state] : "未启用"}</td>
                       <td className="left mono small">{c?.target ?? ""}</td>
                     </tr>

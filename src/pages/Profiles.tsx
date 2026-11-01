@@ -2,6 +2,7 @@ import { ReactNode, useMemo, useState } from "react";
 import { Plus, Search, X } from "lucide-react";
 import { SkillsOverview, api } from "../api";
 import { Confirm, Empty, Spin, Tag } from "../ui";
+import { RuntimeIcon } from "../runtimeIcon";
 
 type Pending = { skill: string; enabled: boolean };
 
@@ -77,7 +78,7 @@ export default function ProfileView(props: {
             <div className="row gap">
               <b>{profile.name}</b>
               <span className="muted small">启用于:</span>
-              {users.length ? users.map((r) => <Tag key={r.name} tone="info">{r.label}</Tag>) : <span className="muted small">没有运行时启用,改动不会生效到任何目录</span>}
+              {users.length ? <span className="rt-icons">{users.map((r) => <RuntimeIcon key={r.name} rt={r} />)}</span> : <span className="muted small">没有运行时启用,改动不会生效到任何目录</span>}
             </div>
             <div className="search wide">
               <Plus size={13} />
@@ -94,7 +95,7 @@ export default function ProfileView(props: {
                   <button key={s.name} className="pick" onClick={() => setPending({ skill: s.name, enabled: true })}>
                     <b>{s.name}</b>
                     {s.profiles.length > 0 && <span className="muted small">已在 {s.profiles.join("、")}</span>}
-                    <span className="muted small ellipsis">{s.description}</span>
+                    <span className="muted small ellipsis" data-tip={s.description || undefined}>{s.description}</span>
                   </button>
                 ))}
               </div>
@@ -115,9 +116,9 @@ export default function ProfileView(props: {
                 {profile.skills.map((n) => (
                   <tr key={n}>
                     <td className="left nowrap">{n}</td>
-                    <td className="left muted small ellipsis-cell">{desc.get(n)?.description}</td>
+                    <td className="left muted small ellipsis-cell" data-tip={desc.get(n)?.description || undefined}>{desc.get(n)?.description}</td>
                     <td>
-                      <button className="btn ghost" title="移出" onClick={() => setPending({ skill: n, enabled: false })}>
+                      <button className="btn ghost" data-tip="移出" onClick={() => setPending({ skill: n, enabled: false })}>
                         <X size={13} />
                       </button>
                     </td>
@@ -128,8 +129,8 @@ export default function ProfileView(props: {
                     <td className="left nowrap">
                       {n} <Tag>外部</Tag>
                     </td>
-                    <td className="left muted small mono ellipsis-cell" title={t}>{t}</td>
-                    <td className="muted small" title={`外部入口在 ${profile.name}.external.list 维护`}>只读</td>
+                    <td className="left muted small mono ellipsis-cell" data-tip={t}>{t}</td>
+                    <td className="muted small" data-tip={`外部入口在 ${profile.name}.external.list 维护`}>只读</td>
                   </tr>
                 ))}
               </tbody>

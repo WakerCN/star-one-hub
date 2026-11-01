@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import { CELL_LABEL, CellState, Runtime, SkillInfo, SkillsOverview } from "../api";
 import { Empty, PageHeader, Select, Spin, Tag } from "../ui";
+import { RuntimeIcon } from "../runtimeIcon";
 import ProfileView from "./Profiles";
 
 type Mode = "all" | "runtime" | "profile";
@@ -96,7 +97,7 @@ function Detail(props: { ov: SkillsOverview; skill: SkillInfo; onClose: () => vo
               const c = ov.cells[r.name]?.[skill.name];
               return (
                 <tr key={r.name}>
-                  <td className="left nowrap">{r.label}</td>
+                  <td className="left nowrap"><RuntimeIcon rt={r} withName /></td>
                   <td className="left">{c ? <Tag tone={CELL_TONE[c.state]}>{CELL_LABEL[c.state]}</Tag> : <span className="muted small">未启用</span>}</td>
                   <td className="left mono small">{c?.target ?? ""}</td>
                 </tr>
@@ -154,7 +155,7 @@ function AllView(props: { ov: SkillsOverview; open: (s: SkillInfo) => void }) {
               return (
                 <tr key={s.name}>
                   <td className="left nowrap">
-                    <button className="link-btn name-btn" onClick={() => props.open(s)}>
+                    <button className="link-btn name-btn" onClick={() => props.open(s)} data-tip={s.description || undefined}>
                       {s.name}
                     </button>
                   </td>
@@ -164,12 +165,12 @@ function AllView(props: { ov: SkillsOverview; open: (s: SkillInfo) => void }) {
                     {rts.length === ov.runtimes.length ? (
                       <Tag tone="info">全部</Tag>
                     ) : rts.length ? (
-                      rts.map((r) => <Tag key={r.name} tone="info">{r.label}</Tag>)
+                      <span className="rt-icons">{rts.map((r) => <RuntimeIcon key={r.name} rt={r} />)}</span>
                     ) : (
                       <span className="muted small">未启用</span>
                     )}
                   </td>
-                  <td className="left muted small ellipsis-cell" title={s.description}>{s.description}</td>
+                  <td className="left muted small ellipsis-cell" data-tip={s.description}>{s.description}</td>
                 </tr>
               );
             })}
@@ -199,7 +200,7 @@ function RuntimeView(props: { ov: SkillsOverview; open: (s: SkillInfo) => void }
       <nav className="sublist">
         {ov.runtimes.map((r) => (
           <button key={r.name} className={`sublist-item ${r.name === rt.name ? "active" : ""}`} onClick={() => setActive(r.name)}>
-            <span className="ellipsis">{r.label}</span>
+            <RuntimeIcon rt={r} withName />
             <span className="count">{Object.keys(ov.cells[r.name] ?? {}).length}</span>
           </button>
         ))}
@@ -238,7 +239,7 @@ function RuntimeView(props: { ov: SkillsOverview; open: (s: SkillInfo) => void }
                     <td className="left">
                       {via.length ? via.map((p) => <Tag key={p}>{p}</Tag>) : <span className="muted small">{c.state === "unmanaged" ? "外部维护" : "不在启用的组里"}</span>}
                     </td>
-                    <td className="left muted small ellipsis-cell" title={s?.description}>{s?.description}</td>
+                    <td className="left muted small ellipsis-cell" data-tip={s?.description}>{s?.description}</td>
                   </tr>
                 );
               })}

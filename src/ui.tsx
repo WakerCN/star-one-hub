@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef, useState } from "react";
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown, LoaderCircle } from "lucide-react";
 
 export function PageHeader(props: { title: string; sub?: ReactNode; actions?: ReactNode }) {
@@ -19,7 +19,7 @@ export function Spin({ size = 12 }: { size?: number }) {
 
 export function Tag(props: { tone?: "ok" | "warn" | "bad" | "info" | "muted"; children: ReactNode; title?: string }) {
   return (
-    <span className={`tag tag-${props.tone ?? "muted"}`} title={props.title}>
+    <span className={`tag tag-${props.tone ?? "muted"}`} data-tip={props.title}>
       {props.children}
     </span>
   );
@@ -124,6 +124,74 @@ export function Select(props: {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+// ---------- Tooltip ----------
+
+/**
+ * 全局 tooltip:任何元素加 data-tip="文字" 即可。
+ * 用事件委托挂在 document 上,不用给每个元素包组件;替代原生 title(原生样式和应用不一致,且有延迟)。
+ */
+export function TooltipLayer() {
+  const [tip, setTip] = useState<{ text: string; rect: DOMRect } | null>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let current: HTMLElement | null = null;
+    const over = (e: MouseEvent) => {
+      const el = (e.target as HTMLElement).closest?.("[data-tip]") as HTMLElement | null;
+      if (el === current) return;
+      current = el;
+      window.clearTimeout(timer.current);
+      setTip(null);
+      if (el?.dataset.tip) {
+        timer.current = window.setTimeout(() => setTip({ text: el.dataset.tip!, rect: el.getBoundingClientRect() }), 280);
+      }
+    };
+    const hide = () => {
+      current = null;
+      window.clearTimeout(timer.current);
+      setTip(null);
+    };
+    document.addEventListener("mouseover", over);
+    document.addEventListener("mousedown", hide);
+    document.addEventListener("scroll", hide, true);
+    window.addEventListener("blur", hide);
+    return () => {
+      document.removeEventListener("mouseover", over);
+      document.removeEventListener("mousedown", hide);
+      document.removeEventListener("scroll", hide, true);
+      window.removeEventListener("blur", hide);
+    };
+  }, []);
+
+  // 先按不可见状态渲染量出尺寸,再决定放上方还是下方,并夹在视口内
+  useLayoutEffect(() => {
+    if (!tip || !ref.current) return setPos(null);
+    const { width, height } = ref.current.getBoundingClientRect();
+    const pad = 8;
+    const gap = 6;
+    const r = tip.rect;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let top = r.top - gap - height;
+    if (top < pad) top = Math.min(r.bottom + gap, vh - pad - height);
+    const left = Math.max(pad, Math.min(r.left + r.width / 2 - width / 2, vw - pad - width));
+    setPos({ left, top: Math.max(pad, top) });
+  }, [tip]);
+
+  if (!tip) return null;
+  return (
+    <div
+      ref={ref}
+      className="tooltip"
+      style={pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: "hidden" }}
+    >
+      {tip.text}
     </div>
   );
 }

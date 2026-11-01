@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { ArrowRight, Boxes, Cpu, ShieldCheck } from "lucide-react";
 import { AuditResult, ServiceStatus, SkillsOverview, pendingCount, stateTone } from "../api";
 import { PageHeader, Tag } from "../ui";
+import { RuntimeIcon } from "../runtimeIcon";
 
 export type PageKey = "overview" | "services" | "matrix" | "skills" | "audit" | "settings";
 
@@ -52,7 +53,7 @@ export function OverviewPage(props: {
               {ov?.runtimes.map((r) => (
                 <tr key={r.name}>
                   <td className="left nowrap">
-                    {r.label} {r.shared && <Tag tone="warn">共享目录</Tag>}
+                    <RuntimeIcon rt={r} withName /> {r.shared && <Tag tone="warn">共享目录</Tag>}
                   </td>
                   <td className="left">{r.profiles.map((p) => <Tag key={p} tone="info">{p}</Tag>)}</td>
                   <td className="num">{r.managedCount} 项</td>

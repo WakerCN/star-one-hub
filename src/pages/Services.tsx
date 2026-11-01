@@ -92,7 +92,7 @@ export default function ServicesPage(props: {
         title="常驻服务"
         sub={`${running} / ${statuses.length} 运行中`}
         actions={
-          <button className="btn ghost" onClick={refresh} title="刷新">
+          <button className="btn ghost" onClick={refresh} data-tip="刷新">
             <RefreshCw size={14} />
           </button>
         }
@@ -118,7 +118,7 @@ export default function ServicesPage(props: {
                     </div>
                   </div>
                 </div>
-                {s.description && <div className="svc-desc">{s.description}</div>}
+                {s.description && <div className="svc-desc" data-tip={s.description}>{s.description}</div>}
                 <div className="svc-actions">
                   {trans ? (
                     <button className="btn" disabled>
@@ -133,10 +133,10 @@ export default function ServicesPage(props: {
                       <Play size={12} /> 启动
                     </button>
                   )}
-                  <button className="btn" disabled={locked} onClick={() => act(s.id, "restart")} title="重启">
+                  <button className="btn" disabled={locked} onClick={() => act(s.id, "restart")} data-tip="重启">
                     <RotateCw size={12} />
                   </button>
-                  <button className="btn" onClick={() => openLogs(s)} title="日志">
+                  <button className="btn" onClick={() => openLogs(s)} data-tip="日志">
                     <ScrollText size={12} /> 日志
                   </button>
                   <span className="grow" />
@@ -147,7 +147,7 @@ export default function ServicesPage(props: {
                       setCleanup(true);
                       setConfirmTarget(s);
                     }}
-                    title="删除"
+                    data-tip="删除"
                   >
                     <Trash size={13} />
                   </button>
@@ -164,10 +164,10 @@ export default function ServicesPage(props: {
             <b>{logOf.name}</b>
             <span className="muted">最近 200 行</span>
             <span className="grow" />
-            <button className="btn ghost" onClick={() => openLogs(logOf)} title="刷新">
+            <button className="btn ghost" onClick={() => openLogs(logOf)} data-tip="刷新">
               <RefreshCw size={13} />
             </button>
-            <button className="btn ghost" onClick={() => setLogOf(null)} title="关闭">
+            <button className="btn ghost" onClick={() => setLogOf(null)} data-tip="关闭">
               <X size={14} />
             </button>
           </div>
