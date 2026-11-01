@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import { CELL_LABEL, CellState, Runtime, SkillInfo, SkillsOverview } from "../api";
-import { Empty, PageHeader, PathLink, Select, SkillName, Spin, Tag } from "../ui";
+import { Empty, PageHeader, PathLink, Select, SkillCard, Spin, Tag } from "../ui";
 import { RuntimeIcon } from "../runtimeIcon";
 import ProfileView from "./Profiles";
 
@@ -138,44 +138,19 @@ function AllView(props: { ov: SkillsOverview; open: (s: SkillInfo) => void }) {
         <span className="grow" />
         <span className="muted small">{rows.length} 个</span>
       </div>
-      <section className="panel scroll">
-        <table className="grid-table sticky">
-          <thead>
-            <tr>
-              <th className="left">Skill</th>
-              <th className="left">来源</th>
-              <th className="left">Profile</th>
-              <th className="left">在哪些运行时</th>
-              <th className="left">描述</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((s) => {
-              const rts = presentIn(ov, s.name);
-              return (
-                <tr key={s.name}>
-                  <td className="left nowrap">
-                    <SkillName name={s.name} path={s.path} desc={s.description} onDetail={() => props.open(s)} />
-                  </td>
-                  <td className="left nowrap muted small">{SOURCE_LABEL[s.source]}</td>
-                  <td className="left">{s.profiles.length ? s.profiles.map((p) => <Tag key={p}>{p}</Tag>) : <span className="muted small">无</span>}</td>
-                  <td className="left">
-                    {rts.length === ov.runtimes.length ? (
-                      <Tag tone="info">全部</Tag>
-                    ) : rts.length ? (
-                      <span className="rt-icons">{rts.map((r) => <RuntimeIcon key={r.name} rt={r} />)}</span>
-                    ) : (
-                      <span className="muted small">未启用</span>
-                    )}
-                  </td>
-                  <td className="left muted small ellipsis-cell" data-tip={s.description}>{s.description}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        {rows.length === 0 && <Empty>没有匹配的 skill</Empty>}
+      <section className="skill-grid">
+        {rows.map((s) => {
+          const rts = presentIn(ov, s.name);
+          return (
+            <SkillCard key={s.name} name={s.name} path={s.path} description={s.description} onDetail={() => props.open(s)}>
+              <div className="row gap"><span className="small muted">来源</span><Tag>{SOURCE_LABEL[s.source]}</Tag></div>
+              <div className="row gap"><span className="small muted">Profile</span>{s.profiles.length ? s.profiles.map((p) => <Tag key={p}>{p}</Tag>) : <span className="small muted">无</span>}</div>
+              <div className="row gap"><span className="small muted">运行时</span>{rts.length ? <span className="rt-icons">{rts.map((r) => <RuntimeIcon key={r.name} rt={r} />)}</span> : <span className="small muted">未启用</span>}</div>
+            </SkillCard>
+          );
+        })}
       </section>
+      {rows.length === 0 && <Empty>没有匹配的 skill</Empty>}
     </>
   );
 }
@@ -211,36 +186,19 @@ function RuntimeView(props: { ov: SkillsOverview; open: (s: SkillInfo) => void }
           <span className="muted small">启用的组:</span>
           {rt.profiles.map((p) => <Tag key={p} tone="info">{p}</Tag>)}
         </div>
-        <section className="panel scroll">
-          <table className="grid-table sticky">
-            <thead>
-              <tr>
-                <th className="left">Skill({rows.length})</th>
-                <th className="left">状态</th>
-                <th className="left">由哪个组带来</th>
-                <th className="left">描述</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ n, c, s }) => {
-                const via = (s?.profiles ?? []).filter((p) => rt.profiles.includes(p));
-                return (
-                  <tr key={n}>
-                    <td className="left nowrap">
-                      <SkillName name={n} path={`${rt.dir}/${n}`} desc={s?.description} onDetail={s ? () => props.open(s) : undefined} />
-                    </td>
-                    <td className="left"><Tag tone={CELL_TONE[c.state]}>{CELL_LABEL[c.state]}</Tag></td>
-                    <td className="left">
-                      {via.length ? via.map((p) => <Tag key={p}>{p}</Tag>) : <span className="muted small">{c.state === "unmanaged" ? "外部维护" : "不在启用的组里"}</span>}
-                    </td>
-                    <td className="left muted small ellipsis-cell" data-tip={s?.description}>{s?.description}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {rows.length === 0 && <Empty>没有匹配的 skill</Empty>}
+        <span className="muted small">{rows.length} 个 skill</span>
+        <section className="skill-grid">
+          {rows.map(({ n, c, s }) => {
+            const via = (s?.profiles ?? []).filter((p) => rt.profiles.includes(p));
+            return (
+              <SkillCard key={n} name={n} path={`${rt.dir}/${n}`} description={s?.description} onDetail={s ? () => props.open(s) : undefined}>
+                <div className="row gap"><Tag tone={CELL_TONE[c.state]}>{CELL_LABEL[c.state]}</Tag></div>
+                <div className="row gap"><span className="small muted">来自</span>{via.length ? via.map((p) => <Tag key={p}>{p}</Tag>) : <span className="muted small">{c.state === "unmanaged" ? "外部维护" : "不在启用的组里"}</span>}</div>
+              </SkillCard>
+            );
+          })}
         </section>
+        {rows.length === 0 && <Empty>没有匹配的 skill</Empty>}
       </div>
     </div>
   );
@@ -265,7 +223,7 @@ export default function SkillsPage(props: {
   if (mode === "profile") return <ProfileView header={header} ov={ov} reload={props.reload} toast={props.toast} />;
 
   return (
-    <div className="page">
+    <div className="page skills-page">
       {header}
       <div className="page-body">
         {!ov ? (

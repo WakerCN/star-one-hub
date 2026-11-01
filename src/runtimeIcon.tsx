@@ -12,7 +12,7 @@ const ICONS: Record<string, string> = { claude, codex, kiro, hermes };
 export function RuntimeIcon(props: { rt: Pick<Runtime, "name" | "label" | "dir" | "shared">; size?: number; withName?: boolean }) {
   const { rt, size = 16 } = props;
   const svg = ICONS[rt.name];
-  const tip = `${rt.label}${rt.shared ? "(共享目录,多个工具都读)" : ""}\n${rt.dir.replace(/^\/Users\/[^/]+/, "~")}`;
+  const tip = rt.label;
   return (
     <span className="rt-icon" data-tip={props.withName ? undefined : tip}>
       {svg ? (

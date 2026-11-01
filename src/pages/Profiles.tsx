@@ -1,7 +1,7 @@
 import { ReactNode, useMemo, useState } from "react";
 import { Plus, Search, X } from "lucide-react";
 import { SkillsOverview, api } from "../api";
-import { Confirm, Empty, SkillName, Spin, Tag } from "../ui";
+import { Confirm, Empty, SkillCard, Spin, Tag } from "../ui";
 import { RuntimeIcon } from "../runtimeIcon";
 
 type Pending = { skill: string; enabled: boolean };
@@ -34,7 +34,7 @@ export default function ProfileView(props: {
 
   if (!ov || !profile) {
     return (
-      <div className="page">
+      <div className="page skills-page">
         {props.header}
         <div className="page-body"><Empty><Spin /> 读取中…</Empty></div>
       </div>
@@ -58,7 +58,7 @@ export default function ProfileView(props: {
   };
 
   return (
-    <div className="page">
+    <div className="page skills-page">
       {props.header}
       <div className="page-body split">
         <nav className="sublist">
@@ -95,7 +95,7 @@ export default function ProfileView(props: {
                   <button key={s.name} className="pick" onClick={() => setPending({ skill: s.name, enabled: true })}>
                     <b>{s.name}</b>
                     {s.profiles.length > 0 && <span className="muted small">已在 {s.profiles.join("、")}</span>}
-                    <span className="muted small ellipsis" data-tip={s.description || undefined}>{s.description}</span>
+                    <span className="muted small">{s.description}</span>
                   </button>
                 ))}
               </div>
@@ -103,39 +103,20 @@ export default function ProfileView(props: {
             {query && candidates.length === 0 && <div className="muted small"><Search size={12} /> 没有可加入的中心库 skill</div>}
           </div>
 
-          <div className="panel scroll">
-            <table className="grid-table">
-              <thead>
-                <tr>
-                  <th className="left">成员({profile.skills.length})</th>
-                  <th className="left">描述</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {profile.skills.map((n) => (
-                  <tr key={n}>
-                    <td className="left nowrap"><SkillName name={n} path={desc.get(n)?.path} desc={desc.get(n)?.description} /></td>
-                    <td className="left muted small ellipsis-cell" data-tip={desc.get(n)?.description || undefined}>{desc.get(n)?.description}</td>
-                    <td>
-                      <button className="btn ghost" data-tip="移出" onClick={() => setPending({ skill: n, enabled: false })}>
-                        <X size={13} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-                {Object.entries(profile.external).map(([n, t]) => (
-                  <tr key={n}>
-                    <td className="left nowrap">
-                      {n} <Tag>外部</Tag>
-                    </td>
-                    <td className="left muted small mono ellipsis-cell" data-tip={t}>{t}</td>
-                    <td className="muted small" data-tip={`外部入口在 ${profile.name}.external.list 维护`}>只读</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <span className="muted small">{profile.skills.length} 个成员 · {Object.keys(profile.external).length} 个外部入口</span>
+          <section className="skill-grid">
+            {profile.skills.map((n) => (
+              <SkillCard key={n} name={n} path={desc.get(n)?.path} description={desc.get(n)?.description}
+                action={<button className="btn ghost" aria-label={`移出 ${n}`} onClick={() => setPending({ skill: n, enabled: false })}><X size={13} /></button>}>
+                <Tag>{profile.name}</Tag>
+              </SkillCard>
+            ))}
+            {Object.entries(profile.external).map(([n, t]) => (
+              <SkillCard key={n} name={n} path={desc.get(n)?.path} description={t}>
+                <div className="row gap"><Tag>外部</Tag><span className="muted small">只读 · 在 {profile.name}.external.list 维护</span></div>
+              </SkillCard>
+            ))}
+          </section>
         </div>
       </div>
 

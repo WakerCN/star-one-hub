@@ -209,7 +209,7 @@ async function reveal(path: string) {
 
 /**
  * skill 名:点击在 Finder 打开它的目录;右侧小按钮打开详情。
- * desc 作为 hover 提示。
+ * 详情通过按钮主动打开,不在悬停时展示。
  */
 export function SkillName(props: { name: string; path?: string; desc?: string; onDetail?: () => void }) {
   return (
@@ -218,7 +218,7 @@ export function SkillName(props: { name: string; path?: string; desc?: string; o
         <button
           className="link-btn name-btn"
           onClick={() => reveal(props.path!)}
-          data-tip={`${props.desc ? props.desc + "\n\n" : ""}点击在 Finder 中打开\n${props.path.replace(/^\/Users\/[^/]+/, "~")}`}
+          aria-label={`在 Finder 中打开 ${props.name}`}
         >
           {props.name}
         </button>
@@ -226,7 +226,7 @@ export function SkillName(props: { name: string; path?: string; desc?: string; o
         <span>{props.name}</span>
       )}
       {props.onDetail && (
-        <button className="btn ghost icon-xs" onClick={props.onDetail} data-tip="详情:描述与各运行时链接">
+        <button className="btn ghost icon-xs" onClick={props.onDetail} aria-label={`${props.name} 详情`}>
           <Info size={12} />
         </button>
       )}
@@ -241,5 +241,26 @@ export function PathLink({ path }: { path: string }) {
       <FolderOpen size={11} />
       <span>{path}</span>
     </button>
+  );
+}
+
+/** Skills 各视图共用的卡片,保留目录入口与显式操作。 */
+export function SkillCard(props: {
+  name: string;
+  path?: string;
+  description?: string;
+  onDetail?: () => void;
+  action?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <article className="skill-card">
+      <div className="skill-card-head">
+        <SkillName name={props.name} path={props.path} onDetail={props.onDetail} />
+        {props.action}
+      </div>
+      <p className="skill-card-desc">{props.description || "暂无描述"}</p>
+      <div className="skill-card-meta">{props.children}</div>
+    </article>
   );
 }

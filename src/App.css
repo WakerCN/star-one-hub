@@ -1158,10 +1158,7 @@ select {
 .btn.icon-xs {
   height: 20px;
   padding: 0 4px;
-  opacity: 0;
-}
-tr:hover .btn.icon-xs {
-  opacity: 1;
+  flex-shrink: 0;
 }
 .name-btn:hover {
   text-decoration: underline;
@@ -1184,4 +1181,48 @@ tr:hover .btn.icon-xs {
 }
 .path-link:hover {
   color: var(--accent);
+}
+
+/* ---------- Skills 响应式卡片 ---------- */
+.skills-page .page-head {
+  height: auto;
+  min-height: 76px;
+  padding-bottom: 12px;
+  flex-wrap: wrap;
+}
+.skills-page .page-head > div:first-child { flex: 1 1 260px; }
+.skills-page .page-body { overflow-y: auto; }
+.skills-page .split { flex: 1 0 auto; }
+.skills-page .search { max-width: 100%; }
+.skills-page .search input { min-width: 0; }
+.skill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  align-items: stretch;
+  gap: 12px;
+}
+.skill-card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.skill-card-head { display: flex; align-items: flex-start; gap: 8px; }
+.skill-card-head .skill-name { flex: 1; min-width: 0; align-items: flex-start; gap: 6px; }
+.skill-card .name-btn { font-size: 13px; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+.skill-card .skill-name > span { overflow-wrap: anywhere; }
+.skill-card-desc { margin: 0; color: var(--sub); font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; user-select: text; }
+.skill-card-meta { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.skill-card :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+.skills-page .toolbar .mono { overflow-wrap: anywhere; }
+.skills-page .pick { flex-wrap: wrap; }
+.skills-page .pick b { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 1000px) {
+  .skills-page .split, .skills-page .page-body.split { flex-direction: column; }
+  .skills-page .sublist { width: 100%; flex-direction: row; flex-wrap: wrap; gap: 4px; }
+  .skills-page .sublist-item { gap: 10px; }
 }
