@@ -1197,13 +1197,24 @@ select {
   flex-wrap: wrap;
 }
 .skills-page .page-head > div:first-child { flex: 1 1 260px; }
-.skills-page .page-body { overflow-y: auto; }
-.skills-page .split { flex: 1 0 auto; }
+/* 高度沿 flex 容器传递,只让卡片区域滚动,导航与工具栏保持原位。 */
+.skills-page .page-body { overflow: hidden; }
+.skills-page .split { flex: 1 1 0; min-height: 0; }
+.skills-page .split-main { min-height: 0; overflow: hidden; }
+.skills-page .sublist { min-height: 0; overflow-y: auto; }
+.skills-page .sublist-item { flex-shrink: 0; }
 .skills-page .search { max-width: 100%; }
 .skills-page .search input { min-width: 0; }
 .skill-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(var(--card-min), 100%), 1fr));
+  /* 每列宽度由流式尺寸决定,减列时不重新均分剩余空间。 */
+  grid-template-columns: repeat(auto-fill, min(100%, var(--card-min)));
+  grid-auto-rows: 118px;
+  align-content: start;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
   gap: var(--gap);
 }
 /* 固定高度:名称 1 行 + 描述 2 行 + 底部一行信息,各视图一致 */
