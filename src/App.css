@@ -13,6 +13,12 @@
   --green: #22b573;
   --orange: #e8912d;
   --red: #e5483d;
+  /* 流式尺寸:随窗口宽度线性变化,没有断点跳变(窗口最小 780,常见 980~1600) */
+  --sidebar-w: clamp(156px, 6vw + 110px, 220px);
+  --page-pad: clamp(14px, 1.4vw + 4px, 28px);
+  --gap: clamp(8px, 0.6vw + 4px, 14px);
+  --sublist-w: clamp(140px, 4vw + 100px, 190px);
+  --card-min: clamp(210px, 8vw + 150px, 270px);
   font-family: -apple-system, "SF Pro Text", "PingFang SC", system-ui, sans-serif;
   color-scheme: dark;
 }
@@ -85,7 +91,7 @@ textarea {
 }
 
 .sidebar {
-  width: 196px;
+  width: var(--sidebar-w);
   flex-shrink: 0;
   background: var(--sidebar);
   border-right: 1px solid var(--border);
@@ -179,7 +185,7 @@ textarea {
 .page-head {
   flex-shrink: 0;
   height: 64px;
-  padding: 18px 22px 0;
+  padding: 18px var(--page-pad) 0;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -204,7 +210,7 @@ textarea {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 6px 22px 22px;
+  padding: 6px var(--page-pad) var(--page-pad);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -489,7 +495,7 @@ select {
   font-weight: 500;
   color: var(--sub);
   font-size: 11px;
-  padding: 8px 10px;
+  padding: 8px clamp(4px, 0.8vw, 10px);
   text-align: center;
   white-space: nowrap;
   background: var(--panel);
@@ -501,7 +507,7 @@ select {
   box-shadow: inset 0 -1px var(--border);
 }
 .grid-table td {
-  padding: 7px 10px;
+  padding: 7px clamp(4px, 0.8vw, 10px);
   text-align: center;
   border-top: 1px solid var(--border);
   vertical-align: middle;
@@ -601,7 +607,7 @@ select {
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  gap: var(--gap);
   flex-shrink: 0;
 }
 .stat {
@@ -635,8 +641,8 @@ select {
 
 .svc-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--card-min) + 40px), 100%), 1fr));
+  gap: var(--gap);
 }
 .svc-card {
   background: var(--panel);
@@ -739,7 +745,7 @@ select {
 /* ---------- Profile 页 ---------- */
 
 .sublist {
-  width: 160px;
+  width: var(--sublist-w);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -925,7 +931,7 @@ select {
 .toast {
   position: fixed;
   bottom: 18px;
-  left: calc(50% + 98px);
+  left: calc(50% + var(--sidebar-w) / 2);
   transform: translateX(-50%);
   background: #343845;
   padding: 9px 14px;
@@ -1197,36 +1203,73 @@ select {
 .skills-page .search input { min-width: 0; }
 .skill-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  align-items: stretch;
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--card-min), 100%), 1fr));
+  gap: var(--gap);
 }
+/* 固定高度:名称 1 行 + 描述 2 行 + 底部一行信息,各视图一致 */
 .skill-card {
-  height: 240px;
-  overflow: hidden;
+  height: 118px;
   min-width: 0;
-  padding: 16px;
+  padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--panel);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 6px;
+  overflow: hidden;
 }
-.skill-card-head { display: flex; align-items: flex-start; gap: 8px; flex-shrink: 0; }
-.skill-card-head .skill-name { flex: 1; min-width: 0; align-items: flex-start; gap: 6px; }
-.skill-card .name-btn { font-size: 13px; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
-.skill-card .skill-name > span { overflow-wrap: anywhere; }
-.skill-card .name-btn, .skill-card .skill-name > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.skill-card-desc { margin: 0; color: var(--sub); font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; user-select: text; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; height: 3.3em; flex-shrink: 0; }
-.skill-card-meta { margin-top: auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; flex-shrink: 1; }
+.skill-card:hover {
+  border-color: #3d4250;
+}
+.skill-card-head { display: flex; align-items: center; gap: 6px; min-width: 0; height: 20px; flex-shrink: 0; }
+.skill-card-head .skill-name { flex: 1; min-width: 0; }
+.skill-card .name-btn,
+.skill-card .skill-name > span {
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+.skill-card-desc {
+  margin: 0;
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 1.5;
+  height: 3em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  flex-shrink: 0;
+}
+/* 底部信息单行:放不下的标签被截掉,完整内容看详情 */
+.skill-card-meta {
+  margin-top: auto;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 .skill-card-meta > * { flex-shrink: 0; }
+.skill-card-meta .row { flex-wrap: nowrap; }
+.meta-sep { width: 1px; height: 12px; background: var(--border); flex-shrink: 0; }
 .skill-card :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
 .skills-page .toolbar .mono { overflow-wrap: anywhere; }
 .skills-page .pick { flex-wrap: wrap; }
 .skills-page .pick b { white-space: normal; overflow-wrap: anywhere; }
-@media (max-width: 1000px) {
-  .skills-page .split, .skills-page .page-body.split { flex-direction: column; }
-  .skills-page .sublist { width: 100%; flex-direction: row; flex-wrap: wrap; gap: 4px; }
-  .skills-page .sublist-item { gap: 10px; }
-}
+.skill-card-head .btn { height: 22px; padding: 0 5px; flex-shrink: 0; }
+.has-tip { border-bottom: 1px dotted var(--muted); cursor: help; }
+/* 运行时矩阵上表:运行时列可收缩,目录路径按需换行 */
+.rt-col { min-width: 0; }
+.rt-col .rt-name { flex-wrap: wrap; row-gap: 3px; }
+.rt-col .mono { overflow-wrap: anywhere; }
+.toggle-th { font-size: clamp(10px, 0.3vw + 8px, 11px); letter-spacing: -0.1px; }

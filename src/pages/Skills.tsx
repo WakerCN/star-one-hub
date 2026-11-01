@@ -143,9 +143,10 @@ function AllView(props: { ov: SkillsOverview; open: (s: SkillInfo) => void }) {
           const rts = presentIn(ov, s.name);
           return (
             <SkillCard key={s.name} name={s.name} path={s.path} description={s.description} onDetail={() => props.open(s)}>
-              <div className="row gap"><span className="small muted">来源</span><Tag>{SOURCE_LABEL[s.source]}</Tag></div>
-              <div className="row gap"><span className="small muted">Profile</span>{s.profiles.length ? s.profiles.map((p) => <Tag key={p}>{p}</Tag>) : <span className="small muted">无</span>}</div>
-              <div className="row gap"><span className="small muted">运行时</span>{rts.length ? <span className="rt-icons">{rts.map((r) => <RuntimeIcon key={r.name} rt={r} />)}</span> : <span className="small muted">未启用</span>}</div>
+              {rts.length ? <span className="rt-icons">{rts.map((r) => <RuntimeIcon key={r.name} rt={r} size={14} />)}</span> : <span className="small muted">未启用</span>}
+              <span className="meta-sep" />
+              <span className="small muted">{SOURCE_LABEL[s.source]}</span>
+              {s.profiles.map((p) => <Tag key={p}>{p}</Tag>)}
             </SkillCard>
           );
         })}
@@ -192,8 +193,9 @@ function RuntimeView(props: { ov: SkillsOverview; open: (s: SkillInfo) => void }
             const via = (s?.profiles ?? []).filter((p) => rt.profiles.includes(p));
             return (
               <SkillCard key={n} name={n} path={`${rt.dir}/${n}`} description={s?.description} onDetail={s ? () => props.open(s) : undefined}>
-                <div className="row gap"><Tag tone={CELL_TONE[c.state]}>{CELL_LABEL[c.state]}</Tag></div>
-                <div className="row gap"><span className="small muted">来自</span>{via.length ? via.map((p) => <Tag key={p}>{p}</Tag>) : <span className="muted small">{c.state === "unmanaged" ? "外部维护" : "不在启用的组里"}</span>}</div>
+                <Tag tone={CELL_TONE[c.state]}>{CELL_LABEL[c.state]}</Tag>
+                <span className="meta-sep" />
+                {via.length ? <><span className="small muted">来自</span>{via.map((p) => <Tag key={p}>{p}</Tag>)}</> : <span className="muted small">{c.state === "unmanaged" ? "外部维护" : "不在启用的组里"}</span>}
               </SkillCard>
             );
           })}

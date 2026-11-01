@@ -162,7 +162,7 @@ export default function MatrixPage(props: {
               <tr>
                 <th className="left">运行时</th>
                 {ov.profiles.map((p) => (
-                  <th key={p.name}>{p.name}</th>
+                  <th key={p.name} className="toggle-th">{p.name}</th>
                 ))}
                 <th>启用数</th>
               </tr>
@@ -172,7 +172,7 @@ export default function MatrixPage(props: {
                 const changed = !!staged[r.name];
                 return (
                   <tr key={r.name} className={changed ? "row-changed" : ""}>
-                    <td className="left">
+                    <td className="left rt-col">
                       <div className="rt-name">
                         <RuntimeIcon rt={r} withName />
                         {r.shared && (

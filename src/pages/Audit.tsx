@@ -169,7 +169,6 @@ export default function AuditPage(props: {
                   <th className="left">问题</th>
                   <th className="left">Skill</th>
                   <th className="left">运行时</th>
-                  <th className="left">说明</th>
                   <th className="left">修复</th>
                 </tr>
               </thead>
@@ -179,10 +178,9 @@ export default function AuditPage(props: {
                   return (
                     <tr key={f.key}>
                       <td className="left"><Tag tone={TONE[SEVERITY[f.kind]]}>{SEVERITY[f.kind]}</Tag></td>
-                      <td className="left nowrap">{KIND_LABEL[f.kind] ?? f.kind}</td>
+                      <td className="left nowrap"><span className="has-tip" data-tip={f.detail}>{KIND_LABEL[f.kind] ?? f.kind}</span></td>
                       <td className="left nowrap">{f.skill}</td>
                       <td className="left"><span className="rt-icons">{f.platforms.map((p) => { const r = ov?.runtimes.find((x) => x.name === p); return r ? <RuntimeIcon key={p} rt={r} /> : <Tag key={p}>{label(p)}</Tag>; })}</span></td>
-                      <td className="left muted small detail-cell" data-tip={f.detail}>{f.detail}</td>
                       <td className="left nowrap">
                         {opts.length ? (
                           opts.map((o) => (

@@ -108,12 +108,15 @@ export default function ProfileView(props: {
             {profile.skills.map((n) => (
               <SkillCard key={n} name={n} path={desc.get(n)?.path} description={desc.get(n)?.description}
                 action={<button className="btn ghost" aria-label={`移出 ${n}`} onClick={() => setPending({ skill: n, enabled: false })}><X size={13} /></button>}>
-                <Tag>{profile.name}</Tag>
+                {(() => {
+                  const others = (desc.get(n)?.profiles ?? []).filter((p) => p !== profile.name);
+                  return others.length ? <><span className="small muted">也在</span>{others.map((p) => <Tag key={p}>{p}</Tag>)}</> : <span className="small muted">只在 {profile.name}</span>;
+                })()}
               </SkillCard>
             ))}
             {Object.entries(profile.external).map(([n, t]) => (
               <SkillCard key={n} name={n} path={desc.get(n)?.path} description={t}>
-                <div className="row gap"><Tag>外部</Tag><span className="muted small">只读 · 在 {profile.name}.external.list 维护</span></div>
+                <Tag>外部</Tag><span className="muted small">只读 · 在 {profile.name}.external.list 维护</span>
               </SkillCard>
             ))}
           </section>
