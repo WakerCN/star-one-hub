@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CSSProperties, ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown, FolderOpen, Info, LoaderCircle } from "lucide-react";
 import { api } from "./api";
 
@@ -275,14 +275,19 @@ export function SkillCard(props: {
  */
 export function useSlidingIndicator<T extends HTMLElement>(selector: string, deps: unknown[]) {
   const ref = useRef<T>(null);
-  const [style, setStyle] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  const [style, setStyle] = useState<{ left: number; top: number; width: number; height: number; duration: number } | null>(null);
   useLayoutEffect(() => {
     const box = ref.current;
     if (!box) return;
     const measure = () => {
       const el = box.querySelector(selector) as HTMLElement | null;
       if (!el) return setStyle(null);
-      setStyle({ left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight });
+      const next = { left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight };
+      setStyle((prev) => {
+        if (prev && prev.left === next.left && prev.top === next.top && prev.width === next.width && prev.height === next.height) return prev;
+        const distance = prev ? Math.hypot(next.left - prev.left, next.top - prev.top) : 0;
+        return { ...next, duration: prev ? Math.min(320, Math.max(140, 120 + distance * 0.8)) : 0 };
+      });
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -290,5 +295,15 @@ export function useSlidingIndicator<T extends HTMLElement>(selector: string, dep
     return () => ro.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
-  return { ref, indicator: style ? <span className="slide-indicator" style={style} /> : null };
+  return {
+    ref,
+    indicator: style ? <span className="slide-indicator" style={{
+      left: 0,
+      top: 0,
+      translate: `${style.left}px ${style.top}px`,
+      width: style.width,
+      height: style.height,
+      "--slide-duration": `${style.duration}ms`,
+    } as CSSProperties} /> : null,
+  };
 }
