@@ -1,4 +1,4 @@
-import { ReactNode, useId, useMemo, useRef, useState } from "react";
+import { ReactNode, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Plus, Search, X } from "lucide-react";
 import { SkillsOverview, api } from "../api";
 import { Confirm, Empty, SkillCard, Spin, Tag } from "../ui";
@@ -20,6 +20,7 @@ export default function ProfileView(props: {
   const [searchOpen, setSearchOpen] = useState(false);
   const [optionIndex, setOptionIndex] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
   const resultsId = useId();
 
   const profile = ov?.profiles.find((p) => p.name === active) ?? ov?.profiles[0];
@@ -35,6 +36,18 @@ export default function ProfileView(props: {
       .filter((s) => s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q))
       .slice(0, 12);
   }, [ov, profile, query]);
+
+  // 只调整下拉列表自己的滚动位置,不让页面或卡片列表跟着滚动。
+  useLayoutEffect(() => {
+    if (!searchOpen) return;
+    const list = resultsRef.current;
+    const option = list?.children[optionIndex] as HTMLElement | undefined;
+    if (!list || !option) return;
+    const bounds = list.getBoundingClientRect();
+    const item = option.getBoundingClientRect();
+    if (item.top < bounds.top) list.scrollTop += item.top - bounds.top;
+    else if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
+  }, [optionIndex, searchOpen, candidates]);
 
   if (!ov || !profile) {
     return (
@@ -115,7 +128,7 @@ export default function ProfileView(props: {
               </div>
               {searchOpen && query.trim() && (
                 <div className="profile-search-popover">
-                  <div className="pick-list" id={resultsId} role="listbox" aria-label="可加入的 Skills">
+                  <div className="pick-list" ref={resultsRef} id={resultsId} role="listbox" aria-label="可加入的 Skills">
                     {candidates.map((s, i) => (
                       <button key={s.name} id={`${resultsId}-${i}`} role="option" aria-selected={i === optionIndex}
                         className={`pick ${i === optionIndex ? "active" : ""}`}

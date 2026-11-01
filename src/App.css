@@ -1488,7 +1488,7 @@ textarea:focus-visible {
 .stat::before {
   content: "";
   position: absolute;
-  /* 卡片自身 overflow:hidden,伪元素放在边框内侧;悬停时把原边框设为透明,由彩虹圈替代 */
+  /* 彩色圈位于边框内侧,以透明度过渡叠加在稳定的基础边框上。 */
   inset: 0;
   padding: 1.5px;
   border-radius: inherit;
@@ -1509,14 +1509,15 @@ textarea:focus-visible {
   mask-composite: exclude;
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--t) var(--ease);
+  transition: opacity var(--t-slow) ease-in-out;
   animation: rainbow-spin 3s linear infinite;
   animation-play-state: paused;
 }
 .svc-card:hover,
 .skill-card:hover,
 .stat:hover {
-  border-color: transparent;
+  /* 基础边框保持稳定,彩色圈通过透明度覆盖,避免移出时边框突然切换。 */
+  border-color: var(--border);
 }
 .svc-card:hover::before,
 .skill-card:hover::before,
