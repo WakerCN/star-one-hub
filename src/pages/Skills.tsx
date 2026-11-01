@@ -143,10 +143,18 @@ function AllView(props: { ov: SkillsOverview; open: (s: SkillInfo) => void }) {
           const rts = presentIn(ov, s.name);
           return (
             <SkillCard key={s.name} name={s.name} path={s.path} description={s.description} onDetail={() => props.open(s)}>
-              {rts.length ? <span className="rt-icons">{rts.map((r) => <RuntimeIcon key={r.name} rt={r} size={14} />)}</span> : <span className="small muted">未启用</span>}
-              <span className="meta-sep" />
-              <span className="small muted">{SOURCE_LABEL[s.source]}</span>
-              {s.profiles.map((p) => <Tag key={p}>{p}</Tag>)}
+              <div className="skill-card-meta-lines">
+                <div className="skill-card-meta-row">
+                  <span className="small muted">运行时</span>
+                  {rts.length ? <span className="rt-icons">{rts.map((r) => <RuntimeIcon key={r.name} rt={r} size={14} />)}</span> : <span className="small muted">未启用</span>}
+                  <span className="meta-sep" />
+                  <span className="small muted">{SOURCE_LABEL[s.source]}</span>
+                </div>
+                <div className="skill-card-meta-row">
+                  <span className="small muted">Profile</span>
+                  {s.profiles.length ? s.profiles.map((p) => <Tag key={p}>{p}</Tag>) : <span className="small muted">未关联</span>}
+                </div>
+              </div>
             </SkillCard>
           );
         })}

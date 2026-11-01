@@ -1217,9 +1217,9 @@ select {
   scrollbar-gutter: stable;
   gap: var(--gap);
 }
-/* 固定高度:名称 1 行 + 描述 2 行 + 底部一行信息,各视图一致 */
+/* 固定高度:名称 1 行 + 描述 2 行 + 底部信息；全部视图的运行时/Profile 各占一行 */
 .skill-card {
-  height: 118px;
+  height: 140px;
   min-width: 0;
   padding: 12px 14px;
   border: 1px solid var(--border);
@@ -1272,6 +1272,28 @@ select {
 }
 .skill-card-meta > * { flex-shrink: 0; }
 .skill-card-meta .row { flex-wrap: nowrap; }
+.skill-card-meta:has(.skill-card-meta-lines) {
+  height: 38px;
+  overflow: visible;
+}
+.skill-card-meta-lines {
+  margin-top: auto;
+  display: grid;
+  grid-template-rows: repeat(2, 18px);
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.skill-card-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.skill-card-meta-row > * { flex-shrink: 0; }
 .meta-sep { width: 1px; height: 12px; background: var(--border); flex-shrink: 0; }
 .skill-card :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
 .skills-page .toolbar .mono { overflow-wrap: anywhere; }
