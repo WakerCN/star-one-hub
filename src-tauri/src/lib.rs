@@ -237,10 +237,10 @@ fn open_in_finder(path: String) -> Result<(), String> {
     Ok(())
 }
 
-/// 菜单栏模板图标（黑色 + 透明，macOS 按深浅色自动反色）
+/// 复用应用的彩色图标,保持菜单栏与 App 品牌图形一致。
 fn tray_icon() -> Image<'static> {
-    Image::from_bytes(include_bytes!("../icons/tray-template.png"))
-        .expect("tray-template.png 无法解析")
+    Image::from_bytes(include_bytes!("../icons/128x128.png"))
+        .expect("128x128.png 无法解析")
 }
 
 fn refresh_tray(app: &tauri::AppHandle) {
@@ -293,7 +293,7 @@ pub fn run() {
 
             let _tray = TrayIconBuilder::with_id("main")
                 .icon(tray_icon())
-                .icon_as_template(true)
+                .icon_as_template(false)
                 .tooltip("星一枢")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
