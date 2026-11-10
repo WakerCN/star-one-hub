@@ -70,10 +70,42 @@ pub struct Profile {
 pub struct SkillInfo {
     pub name: String,
     pub description: String,
-    /// "canon" | "external"
+    /// "canon" | "external" | "local"
     pub source: String,
+    /// 被 unmanaged.list 中某条规则命中。与 source 正交：hbcli-* 既是 external 也豁免
+    pub unmanaged: bool,
     pub path: String,
     pub profiles: Vec<String>,
+}
+
+/// unmanaged.list 的一条规则，附实际命中统计（让「死规则」看得见）
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UnmanagedRule {
+    pub pattern: String,
+    /// 第二列：软链目标必须包含的片段；实体目录忽略
+    pub fragment: Option<String>,
+    /// 跨运行时累加的命中条目数
+    pub hits: usize,
+    /// 命中的 skill 名（去重）
+    pub skills: Vec<String>,
+    /// 命中的运行时名（去重）
+    pub runtimes: Vec<String>,
+}
+
+/// 一条具体命中：哪个运行时的哪个条目落在这条规则下
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UnmanagedHit {
+    pub skill: String,
+    pub runtime: String,
+    pub pattern: String,
+    /// "link" 软链 | "entity" 实体目录
+    pub kind: String,
+    /// 软链指向的绝对路径；实体目录为 None
+    pub target: Option<String>,
+    /// 软链目标与规则第二列不符（audit.py 的 WRONG_TARGET）
+    pub wrong_target: bool,
 }
 
 /// 某个 skill 在某个运行时目录里的实际形态
@@ -94,6 +126,12 @@ pub struct SkillsOverview {
     pub skills: Vec<SkillInfo>,
     /// runtime 名称 -> skill 名称 -> 形态
     pub cells: BTreeMap<String, BTreeMap<String, Cell>>,
+    /// unmanaged.list 的规则及命中统计，供「豁免」视图展示
+    pub unmanaged_rules: Vec<UnmanagedRule>,
+    /// 每条具体命中
+    pub unmanaged_hits: Vec<UnmanagedHit>,
+    /// 规则文件解析出的非空、非注释行总数，用于区分「文件不存在」和「文件为空」
+    pub unmanaged_rule_count: usize,
 }
 
 // ---------- 解析 ----------
@@ -107,6 +145,17 @@ fn expand(p: &str) -> String {
         Some(rest) => home().join(rest).to_string_lossy().to_string(),
         None => p.to_string(),
     }
+}
+
+/// 软链的 raw target 可能是相对路径（如 `../../.agents/skills/x`），必须按链接所在目录
+/// 展开成绝对路径，否则前端拿它去 open 会以应用 CWD 为基准，必然报「路径不存在」。
+fn resolve_link(dir: &Path, raw: &str) -> String {
+    let t = Path::new(raw);
+    if t.is_absolute() {
+        return raw.to_string();
+    }
+    let joined = dir.join(t);
+    joined.canonicalize().unwrap_or(joined).to_string_lossy().to_string()
 }
 
 #[derive(Debug, Clone)]
@@ -205,20 +254,37 @@ fn read_marker(dir: &Path) -> Option<(Option<String>, BTreeMap<String, String>)>
     Some((declared, map))
 }
 
-fn unmanaged_rules() -> Vec<String> {
+/// unmanaged.list → (pattern, 目标必须包含的片段)。空行与 # 注释跳过。
+fn unmanaged_rules() -> Vec<(String, Option<String>)> {
     std::fs::read_to_string(profile_dir().join("unmanaged.list"))
         .unwrap_or_default()
         .lines()
         .filter(|l| !l.trim().is_empty() && !l.trim_start().starts_with('#'))
-        .filter_map(|l| l.split('\t').next().map(|s| s.trim().to_string()))
+        .filter_map(|l| {
+            let mut cols = l.split('\t');
+            let pat = cols.next()?.trim();
+            if pat.is_empty() {
+                return None;
+            }
+            let frag = cols
+                .next()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty());
+            Some((pat.to_string(), frag))
+        })
         .collect()
 }
 
-fn is_unmanaged(name: &str, rules: &[String]) -> bool {
-    rules.iter().any(|r| match r.strip_suffix('*') {
+/// 命中第一条匹配的规则，返回其下标。末尾 * 表示前缀匹配。
+fn match_unmanaged(name: &str, rules: &[(String, Option<String>)]) -> Option<usize> {
+    rules.iter().position(|(pat, _)| match pat.strip_suffix('*') {
         Some(prefix) => name.starts_with(prefix),
-        None => name == r,
+        None => name == pat,
     })
+}
+
+fn is_unmanaged(name: &str, rules: &[(String, Option<String>)]) -> bool {
+    match_unmanaged(name, rules).is_some()
 }
 
 fn description_of(skill_md: &Path) -> String {
@@ -273,6 +339,7 @@ pub fn overview() -> Result<SkillsOverview, String> {
                 SkillInfo {
                     description: description_of(&e.path().join("SKILL.md")),
                     source: "canon".into(),
+                    unmanaged: is_unmanaged(&name, &rules),
                     path: e.path().to_string_lossy().to_string(),
                     profiles: vec![],
                     name,
@@ -286,6 +353,7 @@ pub fn overview() -> Result<SkillsOverview, String> {
                 name: n.clone(),
                 description: description_of(&Path::new(t).join("SKILL.md")),
                 source: "external".into(),
+                unmanaged: is_unmanaged(n, &rules),
                 path: t.clone(),
                 profiles: vec![],
             });
@@ -303,6 +371,7 @@ pub fn overview() -> Result<SkillsOverview, String> {
 
     let mut runtimes = vec![];
     let mut cells = BTreeMap::new();
+    let mut hits: Vec<UnmanagedHit> = vec![];
     for row in rows {
         let dir = PathBuf::from(expand(&row.dir_raw));
         let marker = read_marker(&dir);
@@ -328,20 +397,45 @@ pub fn overview() -> Result<SkillsOverview, String> {
                     continue;
                 }
                 let p = e.path();
-                let target = std::fs::read_link(&p).ok().map(|t| t.to_string_lossy().to_string());
-                let state = if is_unmanaged(&n, &rules) {
+                let is_link = p.is_symlink();
+                let target = std::fs::read_link(&p)
+                    .ok()
+                    .map(|t| resolve_link(&dir, &t.to_string_lossy()));
+                let rule = match_unmanaged(&n, &rules);
+                let state = if rule.is_some() {
                     "unmanaged"
                 } else if target.is_some() {
                     "manual"
                 } else {
                     "rogue"
                 };
+                // 豁免规则只管「不归清单管」，软链目标仍要按规则第二列校验，
+                // 与 audit.py 的 WRONG_TARGET 判定保持一致
+                if let Some(idx) = rule {
+                    let wrong = is_link
+                        && rules[idx]
+                            .1
+                            .as_ref()
+                            .zip(target.as_deref())
+                            .map(|(frag, tgt)| !tgt.contains(frag))
+                            .unwrap_or(false);
+                    hits.push(UnmanagedHit {
+                        pattern: rules[idx].0.clone(),
+                        kind: if is_link { "link".into() } else { "entity".into() },
+                        target: target.clone(),
+                        wrong_target: wrong,
+                        runtime: row.name.clone(),
+                        skill: n.clone(),
+                    });
+                }
                 row_cells.insert(n.clone(), Cell { state: state.into(), target });
-                // 散落实体 / 外部链接也进 skill 列表，矩阵里才看得到
+                // 散落实体 / 外部链接也进 skill 列表，矩阵里才看得到。
+                // source 描述「文件从哪来」，豁免是正交的独立标记，不互相覆盖
                 skills.entry(n.clone()).or_insert_with(|| SkillInfo {
                     name: n.clone(),
                     description: description_of(&p.join("SKILL.md")),
-                    source: if state == "unmanaged" { "unmanaged".into() } else { "local".into() },
+                    source: "local".into(),
+                    unmanaged: rule.is_some(),
                     path: p.to_string_lossy().to_string(),
                     profiles: vec![],
                 });
@@ -361,7 +455,41 @@ pub fn overview() -> Result<SkillsOverview, String> {
         cells.insert(row.name, row_cells);
     }
 
-    Ok(SkillsOverview { runtimes, profiles, skills: skills.into_values().collect(), cells })
+    // 规则 → 命中统计，死规则（hits == 0）也要出现在列表里，否则永远清不掉
+    let unmanaged_rules: Vec<UnmanagedRule> = rules
+        .iter()
+        .map(|(pat, frag)| {
+            let mut names: Vec<String> = vec![];
+            let mut rts: Vec<String> = vec![];
+            let mut n = 0;
+            for h in hits.iter().filter(|h| &h.pattern == pat) {
+                n += 1;
+                if !names.contains(&h.skill) {
+                    names.push(h.skill.clone());
+                }
+                if !rts.contains(&h.runtime) {
+                    rts.push(h.runtime.clone());
+                }
+            }
+            UnmanagedRule {
+                pattern: pat.clone(),
+                fragment: frag.clone(),
+                hits: n,
+                skills: names,
+                runtimes: rts,
+            }
+        })
+        .collect();
+
+    Ok(SkillsOverview {
+        runtimes,
+        profiles,
+        skills: skills.into_values().collect(),
+        cells,
+        unmanaged_rule_count: rules.len(),
+        unmanaged_hits: hits,
+        unmanaged_rules,
+    })
 }
 
 // ---------- 外部脚本 ----------
@@ -693,9 +821,35 @@ mod tests {
 
     #[test]
     fn unmanaged_prefix_rule() {
-        let rules = vec!["hbcli-*".to_string(), "codex-primary-runtime".to_string()];
+        let rules = vec![
+            ("hbcli-*".to_string(), None),
+            ("codex-primary-runtime".to_string(), None),
+            ("dingtalk-*".to_string(), Some(".agents/skills".to_string())),
+        ];
         assert!(is_unmanaged("hbcli-metis", &rules));
         assert!(is_unmanaged("codex-primary-runtime", &rules));
         assert!(!is_unmanaged("xh-oss-upload", &rules));
+        // 第二列只影响 WRONG_TARGET 判定，不参与匹配
+        assert_eq!(match_unmanaged("dingtalk-chat", &rules), Some(2));
+    }
+
+    /// 相对软链目标必须按链接所在目录展开成绝对路径，否则前端拿它去 open 必然失败
+    #[test]
+    fn resolve_relative_link_target() {
+        let root = std::env::temp_dir().join(format!("lh-link-{}", std::process::id()));
+        let dir = root.join(".claude/skills");
+        let shared = root.join(".agents/skills/foo");
+        std::fs::create_dir_all(&shared).unwrap();
+        std::fs::create_dir_all(&dir).unwrap();
+        std::os::unix::fs::symlink("../../.agents/skills/foo", dir.join("foo")).unwrap();
+
+        let raw = std::fs::read_link(dir.join("foo")).unwrap();
+        let got = resolve_link(&dir, &raw.to_string_lossy());
+        assert_eq!(got, shared.canonicalize().unwrap().to_string_lossy());
+
+        // 绝对目标原样返回
+        let abs = dir.to_string_lossy().to_string();
+        assert_eq!(resolve_link(&dir, &abs), abs);
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

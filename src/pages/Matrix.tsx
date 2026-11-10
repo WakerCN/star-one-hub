@@ -262,7 +262,7 @@ export default function MatrixPage(props: {
                     {s.profiles.length ? (
                       s.profiles.map((p) => <Tag key={p}>{p}</Tag>)
                     ) : (
-                      <span className="muted small">{s.source === "unmanaged" ? "豁免" : "未收录"}</span>
+                      <span className="muted small">{s.unmanaged ? "豁免" : "未收录"}</span>
                     )}
                   </td>
                   {ov.runtimes.map((r) => {
@@ -306,7 +306,8 @@ export default function MatrixPage(props: {
         <div className="drawer">
           <div className="drawer-head">
             <b>{detail.name}</b>
-            <Tag>{{ canon: "中心库", external: "外部安装器", local: "平台目录", unmanaged: "豁免" }[detail.source]}</Tag>
+            <Tag>{{ canon: "中心库", external: "外部安装器", local: "平台目录" }[detail.source]}</Tag>
+            {detail.unmanaged && <Tag tone="muted" title="unmanaged.list 豁免">豁免</Tag>}
             <span className="grow" />
             <button className="btn ghost" onClick={() => setDetail(null)}>
               <X size={14} />

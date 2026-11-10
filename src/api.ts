@@ -64,9 +64,31 @@ export type Profile = {
 export type SkillInfo = {
   name: string;
   description: string;
-  source: "canon" | "external" | "local" | "unmanaged";
+  source: "canon" | "external" | "local";
+  /** 被 unmanaged.list 中某条规则命中。与 source 正交:hbcli-* 既是 external 也豁免 */
+  unmanaged: boolean;
   path: string;
   profiles: string[];
+};
+
+export type UnmanagedRule = {
+  /** 规则原文,末尾 * 表示前缀匹配 */
+  pattern: string;
+  /** 第二列:软链目标必须包含的片段 */
+  fragment: string | null;
+  hits: number;
+  skills: string[];
+  runtimes: string[];
+};
+
+export type UnmanagedHit = {
+  skill: string;
+  runtime: string;
+  pattern: string;
+  kind: "link" | "entity";
+  target: string | null;
+  /** 软链目标与规则第二列不符 */
+  wrongTarget: boolean;
 };
 
 export type CellState = "managed" | "dead" | "missing" | "manual" | "rogue" | "unmanaged";
@@ -78,6 +100,11 @@ export type SkillsOverview = {
   profiles: Profile[];
   skills: SkillInfo[];
   cells: Record<string, Record<string, Cell>>;
+  /** unmanaged.list 的规则及命中统计 */
+  unmanagedRules: UnmanagedRule[];
+  unmanagedHits: UnmanagedHit[];
+  /** 规则文件里的有效行数,用来区分「文件不存在」和「文件为空」 */
+  unmanagedRuleCount: number;
 };
 
 export type Finding = {

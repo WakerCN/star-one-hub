@@ -1210,6 +1210,16 @@ select {
 .skills-page .sublist-item { flex-shrink: 0; }
 .skills-page .search { max-width: 100%; }
 .skills-page .search input { min-width: 0; }
+/* 豁免视图:规则表按内容撑开但封顶,命中明细占满剩余高度 */
+.skills-page .panel.scroll.rules {
+  flex: 0 1 auto;
+  max-height: 34%;
+  min-height: 120px;
+}
+.skills-page .panel.scroll.hits {
+  flex: 1 1 0;
+  min-height: 150px;
+}
 .skill-grid {
   display: grid;
   /* 按列均分剩余宽度,铺满卡片列表区域。 */
